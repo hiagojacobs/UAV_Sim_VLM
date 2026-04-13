@@ -169,15 +169,4 @@ VLM_UAV_Sim/
 └── models/                            ← Simulator 3D assets
 ```
 
----
 
-## Future Research Directions
-
-1. **Latency vs. Control Viability** *(in progress)*: Correlate inference time with Cross-Track Error to establish a maximum tolerable latency threshold for closed-loop UAV control.
-2. **Prompt Engineering for Edge-AI**: Reduce Logic Errors in `moondream` (<2B params) without fine-tuning, using Few-Shot prompting strategies.
-3. **FSM Resilience Measurement**: Quantify how many consecutive erroneous VLM frames the FSM can absorb before the drone loses its trajectory permanently.
-4. **Per-Mission Seed Testing**: Execute individual missions (1, 2, 3) as independent trajectory seeds using the `MISSION_ID` argument, enabling controlled cross-trajectory benchmarking.
-
----
-
-*Developed for VLM Cognition Benchmarking in closed-loop aerial robotics — targeting publication at ICRA / IROS / RA-L.*
