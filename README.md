@@ -1,15 +1,15 @@
 # UAV_Sim_VLM
 
-> Framework de simulación para **navegación aérea autónoma (UAV)** vinculando Robótica Fuerte (ROS 2 + PX4 + Gazebo) con Soft-AI (Modelos Visuales de Lenguaje vía Ollama). Orientado a investigación y publicación científica.
+> Simulation framework for **autonomous aerial navigation (UAV)** linking strong robotics (ROS 2 + PX4 + Gazebo) with Soft-AI (Visual Language Models via Ollama). Built for scientific research and publication.
 
 ---
 
-## Arquitectura del Sistema
+## System Architecture
 
-El dron opera bajo una **Arquitectura de Lazo Cerrado Híbrida**:
+The drone operates under a **Hybrid Closed-Loop Architecture**:
 
-- **Low-Level (FSM + MAVROS):** El paquete `vlm_mission` contiene una Máquina de Estados Finita (FSM). Sus nodos (`mission_manager_node.py`, `navigation_node.py`) envían setpoints de velocidad y altitud via MAVROS en modo Offboard Control.
-- **High-Level (VLM Copilot):** El paquete `vlm_copilot` levanta un nodo asíncrono (`vlm_indoor_advisor_node.py`) que extrae frames de la cámara cenital o frontal y los envía a **Ollama** (LLM local). El modelo devuelve consejos tácticos en formato JSON estricto.
+- **Low-Level (FSM + MAVROS):** The `vlm_mission` package contains a Finite State Machine (FSM). Its nodes (`mission_manager_node.py`, `navigation_node.py`) send velocity and altitude setpoints via MAVROS in Offboard Control mode.
+- **High-Level (VLM Copilot):** The `vlm_copilot` package runs an asynchronous node (`vlm_indoor_advisor_node.py`) that extracts frames from the drone's downward or forward camera and sends them to **Ollama** (local LLM). The model returns tactical advice as a strict JSON schema, including measured inference latency.
 
 ```
 ┌─────────────────────────────────────────────────────────┐
@@ -30,9 +30,9 @@ El dron opera bajo una **Arquitectura de Lazo Cerrado Híbrida**:
 
 ---
 
-## Regla de Oro: Schema JSON Estricto
+## The Golden Rule: Strict JSON Schema
 
-El copiloto VLM **DEBE** devolver únicamente un JSON plano con llaves exactas:
+The VLM copilot **MUST** return only a flat JSON with exact keys:
 
 ```json
 {
@@ -43,35 +43,35 @@ El copiloto VLM **DEBE** devolver únicamente un JSON plano con llaves exactas:
 }
 ```
 
-Las alucinaciones taxonómicas (llaves incorrectas o JSON roto) son el objeto de estudio central del benchmark.
+Taxonomic hallucinations (wrong keys or broken JSON) are the central object of study of this benchmark. Every inference call is automatically audited at runtime.
 
 ---
 
-## Modelos Compatibles (Ollama Local)
+## Compatible Models (Local Ollama)
 
-| Modelo | Parámetros | Correct Rate | Latencia Media |
+| Model | Parameters | Correct Rate | Avg Latency |
 |---|---|---|---|
-| `llama3.2-vision:11b` | 11B | ~100% | ~4-6 s |
+| `llama3.2-vision:11b` | 11B | ~100% | ~4–6 s |
 | `llava-llama3` | ~8B | ~99.5% | ~2.6 s |
 | `moondream` | 1.8B | <15% | <1 s |
 
 ---
 
-## Instalación
+## Installation
 
-### 1. Dependencias del sistema
+### 1. System Dependencies
 
 ```bash
-# Ollama + modelo (elige el que quieras probar)
+# Pull models into Ollama (choose one or all)
 ollama pull llava-llama3
 ollama pull llama3.2-vision:11b
 ollama pull moondream
 
-# Dependencias Python
+# Python dependencies
 pip install -r requirements.txt
 ```
 
-### 2. Compilar el workspace ROS 2
+### 2. Build the ROS 2 Workspace
 
 ```bash
 cd ~/VLM_UAV_Sim/ros2_ws
@@ -82,111 +82,102 @@ source install/setup.bash
 
 ---
 
-## Cómo Ejecutar Experimentos
+## Running Experiments
 
-### Sintaxis del Orquestador
+### Orchestrator Syntax
 
 ```bash
 ./run_vlm_experiment.sh [TRIAL_NUM] [MODEL_NAME] [MISSION_ID]
 ```
 
-| Argumento | Descripción | Default |
+| Argument | Description | Default |
 |---|---|---|
-| `TRIAL_NUM` | Número de repetición del experimento | `1` |
-| `MODEL_NAME` | Nombre del modelo en Ollama | `llama3.2-vision:11b` |
-| `MISSION_ID` | `1`=Delivery, `2`=Torre, `3`=Edificio, `4`=Landing, `all`=Completa | `all` |
+| `TRIAL_NUM` | Experiment repetition index | `1` |
+| `MODEL_NAME` | Ollama model name | `llama3.2-vision:11b` |
+| `MISSION_ID` | `1`=Delivery, `2`=Tower, `3`=Building, `4`=Landing, `all`=Full mission | `all` |
 
-### Ejemplos
+### Examples
 
 ```bash
-# Misión completa con modelo mediano
+# Full mission with medium model
 ./run_vlm_experiment.sh 1 llava-llama3 all
 
-# Solo Misión 1 (Delivery del paquete)
+# Mission 1 only (Package Delivery)
 ./run_vlm_experiment.sh 1 llava-llama3 1
 
-# Solo Misión 2 (Inspección de Torre)
+# Mission 2 only (Tower Inspection)
 ./run_vlm_experiment.sh 2 llava-llama3 2
 
-# Misión 3 con modelo pesado - Trial 3
+# Mission 3 with heavy model — Trial 3
 ./run_vlm_experiment.sh 3 llama3.2-vision:11b 3
 ```
 
-El script orquesta automáticamente:
-1. Inicio de Gazebo + PX4 (espera 45 s para EKF2 estabilizado)
-2. Launch de FSM, MAVROS y VLM Copilot (espera 15 s)
-3. Inicio del Benchmark Logger en paralelo
-4. Envío de señal de despegue al objetivo correcto
+The script automatically orchestrates:
+1. Gazebo + PX4 startup (waits 45 s for EKF2 stabilization)
+2. FSM, MAVROS and VLM Copilot launch (waits 15 s)
+3. Benchmark logger starts in parallel
+4. Takeoff signal sent to the correct mission target
 
 ---
 
-## Framework de Benchmark
+## Benchmark Framework
 
-### Métricas evaluadas
+### Evaluated Metrics
 
-| Métrica | Descripción |
+| Metric | Description |
 |---|---|
-| **Correct** | JSON sintáctica y semánticamente válido |
-| **Format Error** | JSON roto (llave faltante, narrativa libre) |
-| **Logic Error** | JSON válido pero con llaves incorrectas/inventadas |
-| **Avg/Max Latency** | Tiempo de inferencia Ollama por frame (segundos) |
-| **Mean/Max Tracking Error** | Error euclidiano dron vs setpoint (metros, del ULG de PX4) |
+| **Correct** | Syntactically and semantically valid JSON |
+| **Format Error** | Broken JSON (missing brace, free-form narrative) |
+| **Logic Error** | Valid JSON syntax but wrong/invented keys |
+| **Avg / Max Latency** | Ollama inference time per frame (seconds) |
+| **Mean / Max Tracking Error** | Euclidean drone vs. setpoint error (meters, from PX4 ULG log) |
 
-### Estructura de resultados
+### Output Folder Structure
 
-Por cada experimento se crea automáticamente la carpeta:
+Each experiment automatically creates:
 ```
 VLM/results/{model}_trial{N}_mission{M}/
-├── mission_summary.csv          ← métricas VLM completas
-├── latency_vs_error_summary.csv ← relación latencia ↔ error de vuelo
-├── latency_vs_error_chart.png   ← gráfica dual-eje (paper-ready, 300 DPI)
-├── performance_chart.png        ← barras Correct/Format/Logic
-├── position_plot_*.png          ← X/Y/Z vs tiempo
-├── tracking_alignment_*.png     ← actual vs setpoint
-├── tracking_error_*.png         ← error euclidiano de vuelo
-├── attitude_plot_*.png          ← roll y pitch
-└── trajectory_2d_*.png          ← trazado 2D de ruta
+├── mission_summary.csv           ← full VLM metrics per trial
+├── latency_vs_error_summary.csv  ← latency ↔ flight error cross-table
+├── latency_vs_error_chart.png    ← dual-axis bar chart (300 DPI, paper-ready)
+├── performance_chart.png         ← Correct / Format / Logic error bars
+├── position_plot_*.png           ← X/Y/Z vs time
+├── tracking_alignment_*.png      ← actual vs setpoint trajectory
+├── tracking_error_*.png          ← Euclidean flight error curve
+├── attitude_plot_*.png           ← roll and pitch stability
+└── trajectory_2d_*.png           ← 2D path comparison
 ```
-
-### Resultados experimentales (llava-llama3)
-
-| Trial | Misión | Correct | Logic Err | Avg Lat. | Mean Track. Err | Max Track. Err |
-|---|---|---|---|---|---|---|
-| 1 | Mission 1 (Delivery) | 116/117 (99.1%) | 1 | 2.617 s | 0.166 m | 0.797 m |
-| 2 | Mission 2 (Torre) | 105/105 (100%) | 0 | 2.722 s | 0.310 m | **4.184 m** |
-
-> **Hallazgo clave:** El modelo `llava-llama3` mantiene >99% de éxito taxonómico en ambas misiones, pero la latencia pico en Mission 2 (cámara frontal + escena más compleja) sube a 3.97 s, causando un Max Tracking Error de **4.18 m** — 5× mayor que Mission 1. Esto evidencia que para UAVs de lazo cerrado, la latencia de inferencia impacta directamente la estabilidad de vuelo, independientemente de la calidad lógica del output.
 
 ---
 
-## Estructura del Repositorio
+## Repository Structure
 
 ```
 VLM_UAV_Sim/
-├── run_vlm_experiment.sh           ← Orquestador principal
-├── SYSTEM_CONTEXT.md               ← Handover de contexto para agentes IA
+├── run_vlm_experiment.sh              ← Main orchestrator script
+├── SYSTEM_CONTEXT.md                  ← Agent handover & system knowledge base
 ├── ros2_ws/src/
-│   ├── vlm_mission/                ← FSM de vuelo (navigation, mission_manager)
-│   ├── vlm_copilot/                ← Nodo VLM + cliente Ollama + prompts
-│   └── uav_simulator/              ← Launch files, world Gazebo, plot_flight_data
+│   ├── vlm_mission/                   ← Flight FSM (navigation, mission_manager)
+│   ├── vlm_copilot/                   ← VLM node + Ollama client + prompts
+│   └── uav_simulator/                 ← Launch files, Gazebo world, plot_flight_data
 ├── VLM/
 │   ├── scripts/
-│   │   ├── mission_benchmark.py    ← Logger/auditor de métricas en tiempo real
-│   │   └── latency_benchmark.py   ← Test de latencia standalone (sin simulador)
-│   └── results/                    ← Resultados auto-generados por trial/misión
-├── PX4-Autopilot/                  ← Firmware PX4 SITL
-└── models/                         ← Assets 3D del simulador
+│   │   ├── mission_benchmark.py       ← Real-time metrics logger & auditor
+│   │   └── latency_benchmark.py       ← Standalone latency test (no simulator)
+│   └── results/                       ← Auto-generated per trial/mission
+├── PX4-Autopilot/                     ← PX4 SITL firmware
+└── models/                            ← Simulator 3D assets
 ```
 
 ---
 
-## Líneas de Investigación Futuras
+## Future Research Directions
 
-1. **Latencia vs Control Viability** *(en curso)*: Correlacionar tiempo de inferencia con Cross-Track Error para establecer un umbral máximo de latencia tolerable para UAVs.
-2. **Prompt Engineering en Edge-AI**: Reducir Logic Errors en `moondream` (<2B params) sin fine-tuning, solo mediante Few-Shot prompting.
-3. **Resiliencia de la FSM**: Medir cuántos frames erróneos consecutivos puede absorber la FSM antes de que el dron pierda la trayectoria definitivamente.
-4. **Seeds / Variabilidad de Trayectorias**: Ejecutar misiones individuales (1, 2, 3) como trayectos de prueba independientes, usando el tercer argumento del script.
+1. **Latency vs. Control Viability** *(in progress)*: Correlate inference time with Cross-Track Error to establish a maximum tolerable latency threshold for closed-loop UAV control.
+2. **Prompt Engineering for Edge-AI**: Reduce Logic Errors in `moondream` (<2B params) without fine-tuning, using Few-Shot prompting strategies.
+3. **FSM Resilience Measurement**: Quantify how many consecutive erroneous VLM frames the FSM can absorb before the drone loses its trajectory permanently.
+4. **Per-Mission Seed Testing**: Execute individual missions (1, 2, 3) as independent trajectory seeds using the `MISSION_ID` argument, enabling controlled cross-trajectory benchmarking.
 
 ---
 
-*Desarrollado para Benchmark de Cognición VLM en robótica aérea de lazo cerrado — orientado a publicación científica (ICRA / IROS / RA-L).*
+*Developed for VLM Cognition Benchmarking in closed-loop aerial robotics — targeting publication at ICRA / IROS / RA-L.*
