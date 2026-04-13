@@ -196,6 +196,7 @@ class VlmIndoorAdvisorNode(Node):
             self._last_vlm_time = time.monotonic()
             
             data = resp
+            data["vlm_latency"] = dt
             
             # Publicar el JSON completo para el nodo de debug / fsm extendida
             copilot_msg = String()

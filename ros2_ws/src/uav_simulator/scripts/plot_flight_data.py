@@ -150,6 +150,16 @@ def plot_flight_data(ulc_path, output_dir, flat=False):
     os.makedirs(flight_output_dir, exist_ok=True)
     print(f"Saving plots to: {flight_output_dir}")
 
+    # Save Tracking Error Metrics
+    if error is not None:
+        try:
+            import json
+            metrics_file = os.path.join(flight_output_dir, "tracking_error_metrics.json")
+            with open(metrics_file, "w") as f:
+                json.dump({"mean_error": float(mean_error), "max_error": float(max_error)}, f)
+        except Exception as e:
+            print(f"Warning: Could not save tracking error metrics: {e}")
+
     # Plotting Logic
     # -------------------------------------------------------------------------
     # Plot 1: Simple Position (X, Y, Z) - Clean view
