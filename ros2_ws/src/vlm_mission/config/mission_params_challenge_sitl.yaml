@@ -1,0 +1,126 @@
+# VLM Challenge Mode - SITL (Simulation) Configuration
+# Challenge 1: Cone impact on yellow arc
+# Challenge 2: Landing on moving pad/delivery marker
+
+challenge_node:
+  ros__parameters:
+    use_mavros: true
+    mavros_namespace: "/mavros"
+    challenge_id: 1
+    target_altitude: 1.0
+    setpoint_frame_id: 'map'
+    auto_start: true
+    # Takeoff / safety
+    ekf_stabilization_seconds: 12.0
+    set_ekf_origin: false
+    ekf_origin_lat: 0.0
+    ekf_origin_lon: 0.0
+    ekf_origin_alt: 0.0
+    pose_timeout_seconds: 5.0
+    min_battery_voltage: 0.0
+    landed_altitude_threshold: 0.15
+    rc_safety_enabled: false
+    rc_land_channel: 7
+    rc_rtl_channel: 8
+    rc_switch_pwm_threshold: 1500
+    # Position control (shared by both challenges)
+    kp_position: 0.5
+    max_step: 0.6
+    position_tolerance: 0.15
+    # --- Challenge 1: Cone impact ---
+    cone_wait_timeout: 60.0
+    post_takeoff_hold_seconds: 15.0
+    cone_stable_readings: 5
+    impact_altitude_offset: 0.0
+    max_approach_altitude: 1.50
+    impact_forward_speed: 0.5
+    retreat_distance: 1.0
+    retreat_hold_seconds: 3.0
+    anti_divergence_max: 5
+    cone_lost_timeout: 5.0
+    approach_timeout: 45.0
+    camera_fov_horizontal: 1.047
+    bearing_timeout: 1.0
+    cone_follow_readings: 2
+    cone_approach_x_only: false
+    retreat_back_x: 1.0
+    cone_max_target_jump: 0.5
+    cone_max_jump_reject: 1.5
+    # --- Challenge 2: Moving landing pad ---
+    delivery_marker_search_timeout: 90.0
+    delivery_marker_approach_speed: 1.0   # m/s toward marker X position
+    delivery_marker_approach_x: 2.0       # world X coordinate of delivery marker (fixed in sim)
+    delivery_marker_approach_margin: 0.4  # switch to centering when within this distance of approach_x
+    switch_to_visual_distance: 1.0
+    kp_pixel: 0.003
+    pixel_center_x: 640   # down camera is 1280x960 (x500_vlm model.sdf)
+    pixel_center_y: 480   # down camera is 1280x960
+    pixel_tolerance: 80
+    descent_step: 0.12
+    min_landing_altitude: 0.15
+    delivery_marker_lost_timeout: 3.0
+    descent_pause_error_px: 400   # pause descent if pixel error > this (marker moved far from center)
+
+cone_detector:
+  ros__parameters:
+    camera_topic: '/camera/forward/image_raw'
+    pointcloud_topic: '/camera/depth/points'
+    camera_qos_reliable: true
+    publish_debug_image: true
+    detection_rate: 10.0
+    # HSV range for orange traffic cone (wide for Gazebo ogre2 rendering)
+    cone_hue_min: 0
+    cone_hue_max: 25
+    cone_sat_min: 60
+    cone_val_min: 60
+    min_contour_radius: 5
+    # Depth-based position estimation fallback (when no pointcloud)
+    use_depth_estimation: true
+    known_cone_height: 0.14
+    camera_fov_horizontal: 1.047
+
+# Challenge 2: forward camera = track approach; down camera = center and land on moving marker
+vision_detector:
+  ros__parameters:
+    # Launch overrides camera_topic to /camera/forward/image_raw for challenge 2
+    camera_topic: '/camera/forward/image_raw'
+    camera_down_topic: '/camera/down/image_raw'
+    camera_qos_reliable: true
+    pose_qos_reliable: true
+    use_adaptive_threshold: false
+    publish_debug_image: true
+    pose_topic: '/mavros/local_position/pose'
+    pose_yaw_enu: false
+    # Line detection disabled for challenge mode
+    line_roi_top_fraction: 0.6
+    line_black_threshold: 90
+    line_blur_kernel: 5
+    line_morph_closing: 3
+    line_min_black_pixels: 40
+    line_street_min_mean_gray: 60
+    line_center_band_fraction: 0.65
+    line_max_width_px: 50
+    line_min_width_px: 3
+    line_nav_band_fraction: 0.60
+    line_max_row_density: 0.65
+    line_shadow_max_gray: 60
+    line_hls_l_min: 120
+    line_hls_s_max: 80
+    line_hls_connect_dashes: true
+    use_street_detection: false
+    street_white_threshold: 150
+    street_min_width_px: 15
+    street_max_width_px: 300
+    t1_marker_hue_min: 0
+    t1_marker_hue_max: 12
+    t1_marker_sat_min: 80
+    t1_marker_val_min: 80
+    t1_marker_min_area: 150    # smaller threshold: detect from further away
+    # Landing pad H detection (primary for challenge 2)
+    landing_pad_h_white_min: 200
+    landing_pad_h_blue_hue_min: 100
+    landing_pad_h_blue_hue_max: 130
+    landing_pad_h_blue_sat_min: 50
+    landing_pad_h_min_area: 300
+    qr_below_zone_bottom_fraction: 0.60
+    qr_below_zone_center_width: 0.85

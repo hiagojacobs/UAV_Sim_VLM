@@ -1,0 +1,15 @@
+# VLM UAV Simulation Requirements
+# Install with: pip install -r requirements.txt
+
+# core flight control
+mavsdk>=3.10.0
+
+# vision and image processing
+opencv-python
+numpy
+pyzbar
+qrcode[pil]>=7.0
+pillow>=9.0
+
+# configuration and utilities
+PyYAML

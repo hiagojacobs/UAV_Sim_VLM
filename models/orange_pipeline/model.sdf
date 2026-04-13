@@ -1,0 +1,151 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="orange_pipeline">
+    <static>true</static>
+    <link name="link">
+      
+      <!-- Main pipeline - 300mm diameter, crossing arena diagonally -->
+      <!-- Pipeline segment -->
+      <visual name="pipe_main">
+        <pose>0 0 0.5 0 1.5708 0.7854</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.15</radius>
+            <length>11.3</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>1.0 0.5 0.0 1</ambient>
+          <diffuse>1.0 0.5 0.0 1</diffuse>
+          <specular>0.3 0.15 0.0 1</specular>
+        </material>
+      </visual>
+
+      <collision name="pipe_collision">
+        <pose>0 0 0.5 0 1.5708 0.7854</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.15</radius>
+            <length>11.3</length>
+          </cylinder>
+        </geometry>
+      </collision>
+
+      <!-- Support structures along the pipeline -->
+      <!-- Support 1 - Near -4,-4 -->
+      <visual name="support1_base">
+        <pose>-4 -4 0.1 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.4 0.4 0.2</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.3 0.3 0.3 1</ambient>
+          <diffuse>0.4 0.4 0.4 1</diffuse>
+        </material>
+      </visual>
+
+      <visual name="support1_post">
+        <pose>-4 -4 0.35 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.05</radius>
+            <length>0.5</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>0.3 0.3 0.3 1</ambient>
+          <diffuse>0.4 0.4 0.4 1</diffuse>
+        </material>
+      </visual>
+
+      <collision name="support1_collision">
+        <pose>-4 -4 0.35 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.05</radius>
+            <length>0.7</length>
+          </cylinder>
+        </geometry>
+      </collision>
+
+      <!-- Support 2 - Center 0,0 -->
+      <visual name="support2_base">
+        <pose>0 0 0.1 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.4 0.4 0.2</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.3 0.3 0.3 1</ambient>
+          <diffuse>0.4 0.4 0.4 1</diffuse>
+        </material>
+      </visual>
+
+      <visual name="support2_post">
+        <pose>0 0 0.35 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.05</radius>
+            <length>0.5</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>0.3 0.3 0.3 1</ambient>
+          <diffuse>0.4 0.4 0.4 1</diffuse>
+        </material>
+      </visual>
+
+      <collision name="support2_collision">
+        <pose>0 0 0.35 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.05</radius>
+            <length>0.7</length>
+          </cylinder>
+        </geometry>
+      </collision>
+
+      <!-- Support 3 - Near 4,4 -->
+      <visual name="support3_base">
+        <pose>4 4 0.1 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.4 0.4 0.2</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.3 0.3 0.3 1</ambient>
+          <diffuse>0.4 0.4 0.4 1</diffuse>
+        </material>
+      </visual>
+
+      <visual name="support3_post">
+        <pose>4 4 0.35 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.05</radius>
+            <length>0.5</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>0.3 0.3 0.3 1</ambient>
+          <diffuse>0.4 0.4 0.4 1</diffuse>
+        </material>
+      </visual>
+
+      <collision name="support3_collision">
+        <pose>4 4 0.35 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.05</radius>
+            <length>0.7</length>
+          </cylinder>
+        </geometry>
+      </collision>
+
+    </link>
+  </model>
+</sdf>

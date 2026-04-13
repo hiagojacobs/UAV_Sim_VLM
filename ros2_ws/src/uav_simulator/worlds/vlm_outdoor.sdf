@@ -1,0 +1,509 @@
+<?xml version="1.0" ?>
+<!--
+  VLM Air Emergency Service Outdoor Arena
+  Based on VLM Air Outdoor Competition Rules (Pro) v6 Jan 2019
+  Arena: ~100x100m outdoor urban environment
+  Mission elements:
+    1. GPS/Vision navigation (waypoint following)
+    2. Collision avoidance (trees, poles, buildings)
+    3. Package delivery (3 delivery pads, 1 Type-D with nearby obstacle)
+    4. Tall building scanning (8x8x15m, orbit at 10m+)
+    5. Return and precision landing (1x1m blue-H pad)
+-->
+<sdf version="1.9">
+  <world name="vlm_outdoor">
+
+    <physics name="4ms" type="dart">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+      <real_time_update_rate>250</real_time_update_rate>
+    </physics>
+
+    <scene>
+      <ambient>0.9 0.9 0.9 1</ambient>
+      <background>0.45 0.65 0.95 1</background>
+      <shadows>true</shadows>
+    </scene>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-air-pressure-system" name="gz::sim::systems::AirPressure"/>
+    <plugin filename="gz-sim-magnetometer-system" name="gz::sim::systems::Magnetometer"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <spherical_coordinates>
+      <surface_model>EARTH_WGS84</surface_model>
+      <world_frame_orientation>ENU</world_frame_orientation>
+      <latitude_deg>35.6997</latitude_deg>
+      <longitude_deg>51.4047</longitude_deg>
+      <elevation>1190</elevation>
+      <heading_deg>0</heading_deg>
+    </spherical_coordinates>
+
+    <!-- ========== LIGHTING (outdoor, bright sun) ========== -->
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 50 0 0 0</pose>
+      <diffuse>1.0 1.0 0.95 1</diffuse>
+      <specular>0.4 0.4 0.4 1</specular>
+      <direction>-0.3 0.2 -0.9</direction>
+    </light>
+
+    <light type="point" name="ambient_fill">
+      <pose>0 0 30 0 0 0</pose>
+      <diffuse>0.4 0.4 0.4 1</diffuse>
+      <attenuation><range>200</range><constant>0.3</constant></attenuation>
+    </light>
+
+    <!-- ========== GROUND PLANE: 120x120m grass surface ========== -->
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>120 120</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>120 120</size></plane></geometry>
+          <material>
+            <ambient>0.22 0.38 0.12 1</ambient>
+            <diffuse>0.28 0.42 0.18 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ========== STREETS (6m wide, gray asphalt) ========== -->
+    <!-- 4 horizontal + 4 vertical forming a grid, plus access roads to landing pad -->
+
+    <model name="street_h_1">
+      <static>true</static>
+      <pose>0 -30 0.001 0 0 0</pose>
+      <link name="link">
+        <visual name="road"><geometry><box><size>100 6 0.002</size></box></geometry>
+          <material><ambient>0.35 0.35 0.35 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="street_h_2">
+      <static>true</static>
+      <pose>0 0 0.001 0 0 0</pose>
+      <link name="link">
+        <visual name="road"><geometry><box><size>100 6 0.002</size></box></geometry>
+          <material><ambient>0.35 0.35 0.35 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="street_h_3">
+      <static>true</static>
+      <pose>0 20 0.001 0 0 0</pose>
+      <link name="link">
+        <visual name="road"><geometry><box><size>100 6 0.002</size></box></geometry>
+          <material><ambient>0.35 0.35 0.35 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="street_h_4">
+      <static>true</static>
+      <pose>0 40 0.001 0 0 0</pose>
+      <link name="link">
+        <visual name="road"><geometry><box><size>100 6 0.002</size></box></geometry>
+          <material><ambient>0.35 0.35 0.35 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="street_v_1">
+      <static>true</static>
+      <pose>-30 0 0.001 0 0 0</pose>
+      <link name="link">
+        <visual name="road"><geometry><box><size>6 100 0.002</size></box></geometry>
+          <material><ambient>0.35 0.35 0.35 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="street_v_2">
+      <static>true</static>
+      <pose>0 0 0.001 0 0 0</pose>
+      <link name="link">
+        <visual name="road"><geometry><box><size>6 100 0.002</size></box></geometry>
+          <material><ambient>0.35 0.35 0.35 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="street_v_3">
+      <static>true</static>
+      <pose>20 0 0.001 0 0 0</pose>
+      <link name="link">
+        <visual name="road"><geometry><box><size>6 100 0.002</size></box></geometry>
+          <material><ambient>0.35 0.35 0.35 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="street_v_4">
+      <static>true</static>
+      <pose>40 0 0.001 0 0 0</pose>
+      <link name="link">
+        <visual name="road"><geometry><box><size>6 100 0.002</size></box></geometry>
+          <material><ambient>0.35 0.35 0.35 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- Access roads connecting landing pad area (-40,-40) to main grid -->
+    <model name="street_access_h">
+      <static>true</static>
+      <pose>-35 -40 0.001 0 0 0</pose>
+      <link name="link">
+        <visual name="road"><geometry><box><size>16 6 0.002</size></box></geometry>
+          <material><ambient>0.35 0.35 0.35 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <model name="street_access_v">
+      <static>true</static>
+      <pose>-40 -35 0.001 0 0 0</pose>
+      <link name="link">
+        <visual name="road"><geometry><box><size>6 16 0.002</size></box></geometry>
+          <material><ambient>0.35 0.35 0.35 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- ========== LANDING PAD at (-40, -40) — 1x1m blue H ========== -->
+
+    <model name="landing_pad">
+      <static>true</static>
+      <pose>-40 -40 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="pad">
+          <geometry><box><size>1.0 1.0 0.002</size></box></geometry>
+          <material><ambient>0.1 0.1 0.7 1</ambient><diffuse>0.2 0.2 0.8 1</diffuse></material>
+        </visual>
+        <visual name="h_left">
+          <pose>-0.25 0 0.002 0 0 0</pose>
+          <geometry><box><size>0.1 0.6 0.001</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material>
+        </visual>
+        <visual name="h_right">
+          <pose>0.25 0 0.002 0 0 0</pose>
+          <geometry><box><size>0.1 0.6 0.001</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material>
+        </visual>
+        <visual name="h_mid">
+          <pose>0 0 0.002 0 0 0</pose>
+          <geometry><box><size>0.6 0.1 0.001</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material>
+        </visual>
+        <collision name="col"><geometry><box><size>1.0 1.0 0.01</size></box></geometry></collision>
+      </link>
+    </model>
+
+    <!-- ========== DELIVERY MARKERS (1x1m white pad + red cross) ========== -->
+
+    <!-- Delivery 1: standard location -->
+    <model name="delivery_1">
+      <static>true</static>
+      <pose>-20 10 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="base">
+          <geometry><box><size>1.0 1.0 0.002</size></box></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>1 1 1 1</diffuse></material>
+        </visual>
+        <visual name="cross_v">
+          <pose>0 0 0.002 0 0 0</pose>
+          <geometry><box><size>0.15 0.7 0.001</size></box></geometry>
+          <material><ambient>0.9 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material>
+        </visual>
+        <visual name="cross_h">
+          <pose>0 0 0.002 0 0 0</pose>
+          <geometry><box><size>0.7 0.15 0.001</size></box></geometry>
+          <material><ambient>0.9 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Delivery 2: Type-D location (obstacle within 2m — see tree_obstacle_d below) -->
+    <model name="delivery_2_typed">
+      <static>true</static>
+      <pose>10 25 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="base">
+          <geometry><box><size>1.0 1.0 0.002</size></box></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>1 1 1 1</diffuse></material>
+        </visual>
+        <visual name="cross_v">
+          <pose>0 0 0.002 0 0 0</pose>
+          <geometry><box><size>0.15 0.7 0.001</size></box></geometry>
+          <material><ambient>0.9 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material>
+        </visual>
+        <visual name="cross_h">
+          <pose>0 0 0.002 0 0 0</pose>
+          <geometry><box><size>0.7 0.15 0.001</size></box></geometry>
+          <material><ambient>0.9 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Delivery 3: standard location -->
+    <model name="delivery_3">
+      <static>true</static>
+      <pose>30 -15 0.005 0 0 0</pose>
+      <link name="link">
+        <visual name="base">
+          <geometry><box><size>1.0 1.0 0.002</size></box></geometry>
+          <material><ambient>0.95 0.95 0.95 1</ambient><diffuse>1 1 1 1</diffuse></material>
+        </visual>
+        <visual name="cross_v">
+          <pose>0 0 0.002 0 0 0</pose>
+          <geometry><box><size>0.15 0.7 0.001</size></box></geometry>
+          <material><ambient>0.9 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material>
+        </visual>
+        <visual name="cross_h">
+          <pose>0 0 0.002 0 0 0</pose>
+          <geometry><box><size>0.7 0.15 0.001</size></box></geometry>
+          <material><ambient>0.9 0 0 1</ambient><diffuse>1 0 0 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ========== TALL BUILDING for inspection at (35, 30) — 8x8x15m ========== -->
+    <!-- Colored face panels to verify scanning from all 4 sides -->
+
+    <model name="tall_building">
+      <static>true</static>
+      <pose>35 30 7.5 0 0 0</pose>
+      <link name="link">
+        <visual name="body">
+          <geometry><box><size>8 8 15</size></box></geometry>
+          <material><ambient>0.5 0.48 0.42 1</ambient><diffuse>0.6 0.57 0.52 1</diffuse></material>
+        </visual>
+        <!-- North face — blue panel -->
+        <visual name="face_n">
+          <pose>0 4.01 2 0 0 0</pose>
+          <geometry><box><size>3 0.01 3</size></box></geometry>
+          <material><ambient>0.2 0.2 0.8 1</ambient><diffuse>0.3 0.3 0.9 1</diffuse></material>
+        </visual>
+        <!-- South face — red panel -->
+        <visual name="face_s">
+          <pose>0 -4.01 2 0 0 0</pose>
+          <geometry><box><size>3 0.01 3</size></box></geometry>
+          <material><ambient>0.8 0.2 0.2 1</ambient><diffuse>0.9 0.3 0.3 1</diffuse></material>
+        </visual>
+        <!-- East face — green panel -->
+        <visual name="face_e">
+          <pose>4.01 0 2 0 0 0</pose>
+          <geometry><box><size>0.01 3 3</size></box></geometry>
+          <material><ambient>0.2 0.7 0.2 1</ambient><diffuse>0.3 0.8 0.3 1</diffuse></material>
+        </visual>
+        <!-- West face — yellow panel -->
+        <visual name="face_w">
+          <pose>-4.01 0 2 0 0 0</pose>
+          <geometry><box><size>0.01 3 3</size></box></geometry>
+          <material><ambient>0.8 0.8 0.2 1</ambient><diffuse>0.9 0.9 0.3 1</diffuse></material>
+        </visual>
+        <collision name="col"><geometry><box><size>8 8 15</size></box></geometry></collision>
+      </link>
+    </model>
+
+    <!-- ========== OBSTACLES: Trees ========== -->
+    <!-- Varying sizes: small (trunk 3m, canopy r=1.2), medium (5m, r=2.0), large (7m, r=2.5) -->
+
+    <model name="tree_1">
+      <static>true</static>
+      <pose>-25 22 0 0 0 0</pose>
+      <link name="link">
+        <visual name="trunk"><pose>0 0 2.5 0 0 0</pose><geometry><cylinder><radius>0.15</radius><length>5</length></cylinder></geometry><material><ambient>0.4 0.25 0.1 1</ambient><diffuse>0.5 0.3 0.15 1</diffuse></material></visual>
+        <visual name="canopy"><pose>0 0 5.5 0 0 0</pose><geometry><sphere><radius>2.0</radius></sphere></geometry><material><ambient>0.12 0.48 0.12 1</ambient><diffuse>0.18 0.55 0.18 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 2.5 0 0 0</pose><geometry><cylinder><radius>0.2</radius><length>5</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <model name="tree_2">
+      <static>true</static>
+      <pose>0 15 0 0 0 0</pose>
+      <link name="link">
+        <visual name="trunk"><pose>0 0 3.5 0 0 0</pose><geometry><cylinder><radius>0.18</radius><length>7</length></cylinder></geometry><material><ambient>0.35 0.22 0.08 1</ambient><diffuse>0.45 0.28 0.12 1</diffuse></material></visual>
+        <visual name="canopy"><pose>0 0 7.5 0 0 0</pose><geometry><sphere><radius>2.5</radius></sphere></geometry><material><ambient>0.1 0.45 0.1 1</ambient><diffuse>0.15 0.52 0.15 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 3.5 0 0 0</pose><geometry><cylinder><radius>0.22</radius><length>7</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <model name="tree_3">
+      <static>true</static>
+      <pose>15 5 0 0 0 0</pose>
+      <link name="link">
+        <visual name="trunk"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.1</radius><length>3</length></cylinder></geometry><material><ambient>0.4 0.25 0.1 1</ambient><diffuse>0.5 0.3 0.15 1</diffuse></material></visual>
+        <visual name="canopy"><pose>0 0 3.5 0 0 0</pose><geometry><sphere><radius>1.2</radius></sphere></geometry><material><ambient>0.15 0.5 0.1 1</ambient><diffuse>0.2 0.58 0.15 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.15</radius><length>3</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <model name="tree_4">
+      <static>true</static>
+      <pose>22 -25 0 0 0 0</pose>
+      <link name="link">
+        <visual name="trunk"><pose>0 0 2.5 0 0 0</pose><geometry><cylinder><radius>0.15</radius><length>5</length></cylinder></geometry><material><ambient>0.4 0.25 0.1 1</ambient><diffuse>0.5 0.3 0.15 1</diffuse></material></visual>
+        <visual name="canopy"><pose>0 0 5.5 0 0 0</pose><geometry><sphere><radius>2.0</radius></sphere></geometry><material><ambient>0.1 0.5 0.1 1</ambient><diffuse>0.15 0.6 0.15 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 2.5 0 0 0</pose><geometry><cylinder><radius>0.2</radius><length>5</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <model name="tree_5">
+      <static>true</static>
+      <pose>-35 5 0 0 0 0</pose>
+      <link name="link">
+        <visual name="trunk"><pose>0 0 3.5 0 0 0</pose><geometry><cylinder><radius>0.18</radius><length>7</length></cylinder></geometry><material><ambient>0.35 0.22 0.08 1</ambient><diffuse>0.45 0.28 0.12 1</diffuse></material></visual>
+        <visual name="canopy"><pose>0 0 7.5 0 0 0</pose><geometry><sphere><radius>2.5</radius></sphere></geometry><material><ambient>0.12 0.48 0.12 1</ambient><diffuse>0.18 0.55 0.18 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 3.5 0 0 0</pose><geometry><cylinder><radius>0.22</radius><length>7</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <model name="tree_6">
+      <static>true</static>
+      <pose>-5 -22 0 0 0 0</pose>
+      <link name="link">
+        <visual name="trunk"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.1</radius><length>3</length></cylinder></geometry><material><ambient>0.4 0.25 0.1 1</ambient><diffuse>0.5 0.3 0.15 1</diffuse></material></visual>
+        <visual name="canopy"><pose>0 0 3.5 0 0 0</pose><geometry><sphere><radius>1.2</radius></sphere></geometry><material><ambient>0.15 0.5 0.1 1</ambient><diffuse>0.2 0.58 0.15 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.15</radius><length>3</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <model name="tree_7">
+      <static>true</static>
+      <pose>25 16 0 0 0 0</pose>
+      <link name="link">
+        <visual name="trunk"><pose>0 0 2.5 0 0 0</pose><geometry><cylinder><radius>0.15</radius><length>5</length></cylinder></geometry><material><ambient>0.4 0.25 0.1 1</ambient><diffuse>0.5 0.3 0.15 1</diffuse></material></visual>
+        <visual name="canopy"><pose>0 0 5.5 0 0 0</pose><geometry><sphere><radius>2.0</radius></sphere></geometry><material><ambient>0.1 0.45 0.1 1</ambient><diffuse>0.15 0.52 0.15 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 2.5 0 0 0</pose><geometry><cylinder><radius>0.2</radius><length>5</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <!-- Type-D obstacle: tree 1.5m east of delivery_2 at (10, 25) -->
+    <model name="tree_obstacle_d">
+      <static>true</static>
+      <pose>11.5 25 0 0 0 0</pose>
+      <link name="link">
+        <visual name="trunk"><pose>0 0 2.5 0 0 0</pose><geometry><cylinder><radius>0.15</radius><length>5</length></cylinder></geometry><material><ambient>0.4 0.25 0.1 1</ambient><diffuse>0.5 0.3 0.15 1</diffuse></material></visual>
+        <visual name="canopy"><pose>0 0 5.5 0 0 0</pose><geometry><sphere><radius>2.0</radius></sphere></geometry><material><ambient>0.12 0.48 0.12 1</ambient><diffuse>0.18 0.55 0.18 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 2.5 0 0 0</pose><geometry><cylinder><radius>0.2</radius><length>5</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <model name="tree_9">
+      <static>true</static>
+      <pose>-15 35 0 0 0 0</pose>
+      <link name="link">
+        <visual name="trunk"><pose>0 0 3.5 0 0 0</pose><geometry><cylinder><radius>0.18</radius><length>7</length></cylinder></geometry><material><ambient>0.35 0.22 0.08 1</ambient><diffuse>0.45 0.28 0.12 1</diffuse></material></visual>
+        <visual name="canopy"><pose>0 0 7.5 0 0 0</pose><geometry><sphere><radius>2.5</radius></sphere></geometry><material><ambient>0.1 0.5 0.1 1</ambient><diffuse>0.15 0.6 0.15 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 3.5 0 0 0</pose><geometry><cylinder><radius>0.22</radius><length>7</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <model name="tree_10">
+      <static>true</static>
+      <pose>42 -5 0 0 0 0</pose>
+      <link name="link">
+        <visual name="trunk"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.1</radius><length>3</length></cylinder></geometry><material><ambient>0.4 0.25 0.1 1</ambient><diffuse>0.5 0.3 0.15 1</diffuse></material></visual>
+        <visual name="canopy"><pose>0 0 3.5 0 0 0</pose><geometry><sphere><radius>1.2</radius></sphere></geometry><material><ambient>0.15 0.5 0.1 1</ambient><diffuse>0.2 0.58 0.15 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 1.5 0 0 0</pose><geometry><cylinder><radius>0.15</radius><length>3</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <!-- ========== OBSTACLES: Utility Poles ========== -->
+
+    <model name="pole_1">
+      <static>true</static>
+      <pose>-20 -15 0 0 0 0</pose>
+      <link name="link">
+        <visual name="shaft"><pose>0 0 3 0 0 0</pose><geometry><cylinder><radius>0.08</radius><length>6</length></cylinder></geometry><material><ambient>0.55 0.55 0.55 1</ambient><diffuse>0.65 0.65 0.65 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 3 0 0 0</pose><geometry><cylinder><radius>0.1</radius><length>6</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <model name="pole_2">
+      <static>true</static>
+      <pose>5 2 0 0 0 0</pose>
+      <link name="link">
+        <visual name="shaft"><pose>0 0 2 0 0 0</pose><geometry><cylinder><radius>0.06</radius><length>4</length></cylinder></geometry><material><ambient>0.45 0.45 0.45 1</ambient><diffuse>0.55 0.55 0.55 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 2 0 0 0</pose><geometry><cylinder><radius>0.08</radius><length>4</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <model name="pole_3">
+      <static>true</static>
+      <pose>22 32 0 0 0 0</pose>
+      <link name="link">
+        <visual name="shaft"><pose>0 0 3 0 0 0</pose><geometry><cylinder><radius>0.08</radius><length>6</length></cylinder></geometry><material><ambient>0.55 0.55 0.55 1</ambient><diffuse>0.65 0.65 0.65 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 3 0 0 0</pose><geometry><cylinder><radius>0.1</radius><length>6</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <model name="pole_4">
+      <static>true</static>
+      <pose>-12 28 0 0 0 0</pose>
+      <link name="link">
+        <visual name="shaft"><pose>0 0 2 0 0 0</pose><geometry><cylinder><radius>0.06</radius><length>4</length></cylinder></geometry><material><ambient>0.45 0.45 0.45 1</ambient><diffuse>0.55 0.55 0.55 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 2 0 0 0</pose><geometry><cylinder><radius>0.08</radius><length>4</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <model name="pole_5">
+      <static>true</static>
+      <pose>38 -12 0 0 0 0</pose>
+      <link name="link">
+        <visual name="shaft"><pose>0 0 3 0 0 0</pose><geometry><cylinder><radius>0.08</radius><length>6</length></cylinder></geometry><material><ambient>0.55 0.55 0.55 1</ambient><diffuse>0.65 0.65 0.65 1</diffuse></material></visual>
+        <collision name="col"><pose>0 0 3 0 0 0</pose><geometry><cylinder><radius>0.1</radius><length>6</length></cylinder></geometry></collision>
+      </link>
+    </model>
+
+    <!-- ========== OBSTACLES: Small Buildings ========== -->
+
+    <model name="building_small_1">
+      <static>true</static>
+      <pose>-20 -25 3 0 0 0</pose>
+      <link name="link">
+        <visual name="body">
+          <geometry><box><size>4 4 6</size></box></geometry>
+          <material><ambient>0.6 0.55 0.48 1</ambient><diffuse>0.7 0.65 0.58 1</diffuse></material>
+        </visual>
+        <collision name="col"><geometry><box><size>4 4 6</size></box></geometry></collision>
+      </link>
+    </model>
+
+    <model name="building_small_2">
+      <static>true</static>
+      <pose>22 -32 4 0 0 0.3</pose>
+      <link name="link">
+        <visual name="body">
+          <geometry><box><size>5 3 8</size></box></geometry>
+          <material><ambient>0.55 0.5 0.45 1</ambient><diffuse>0.65 0.6 0.55 1</diffuse></material>
+        </visual>
+        <collision name="col"><geometry><box><size>5 3 8</size></box></geometry></collision>
+      </link>
+    </model>
+
+    <!-- ========== GPS WAYPOINT MARKERS (yellow discs on ground) ========== -->
+    <!-- These mark the navigation path from landing pad through deliveries to building and back -->
+
+    <model name="wp_01"><static>true</static><pose>-40 -30 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+    <model name="wp_02"><static>true</static><pose>-32 -18 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+    <model name="wp_03"><static>true</static><pose>-26 -5 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+    <model name="wp_04"><static>true</static><pose>-22 8 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+    <model name="wp_05"><static>true</static><pose>-10 16 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+    <model name="wp_06"><static>true</static><pose>2 22 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+    <model name="wp_07"><static>true</static><pose>18 18 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+    <model name="wp_08"><static>true</static><pose>26 -2 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+    <model name="wp_09"><static>true</static><pose>34 5 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+    <model name="wp_10"><static>true</static><pose>36 18 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+    <model name="wp_11"><static>true</static><pose>20 36 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+    <model name="wp_12"><static>true</static><pose>-5 28 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+    <model name="wp_13"><static>true</static><pose>-18 12 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+    <model name="wp_14"><static>true</static><pose>-30 -8 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+    <model name="wp_15"><static>true</static><pose>-36 -28 0.005 0 0 0</pose><link name="link"><visual name="d"><geometry><cylinder><radius>0.3</radius><length>0.01</length></cylinder></geometry><material><ambient>0.9 0.85 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material></visual></link></model>
+
+  </world>
+</sdf>

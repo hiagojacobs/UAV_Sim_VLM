@@ -1,0 +1,102 @@
+# ────────────────────────────────────────────────────────────────────
+# vlm_copilot — VLM Race Co-Pilot configuration (SITL)
+#
+# The VLM is an active co-pilot across ALL race phases:
+#   Racing, gate traversal, return-to-pad, landing, and safety.
+#
+# Published topics on /vlm/vlm/race/*:
+#   gate_mode          → top_entry | bottom_entry
+#   line_recovery_cmd  → {lateral_speed, yaw_rate, forward_speed}
+#   gate_valid         → Bool (anti false-positive)
+#   pad_confirmed      → Bool (landing pad verification)
+#   steering           → {yaw_correction, lateral_correction, speed_factor}
+#   speed_factor       → Float64 0.2–1.0
+#   return_guidance    → {heading_correction, lateral_correction, line_visible}
+#   landing_alignment  → {dx, dy, clear_to_descend, pad_centred}
+#   gate_centering     → {lateral_correction, yaw_correction, gate_aligned}
+#   hgate_traversal    → {within_gate, heading_correction, gate_cleared}
+#   hazard             → {hazard_detected, emergency_stop, slow_down}
+#   takeoff_readiness  → {ready_to_race, recommended_yaw}
+#   altitude_advisor   → {altitude_adjustment, line_quality}
+#   progress           → {on_track, going_in_circles}
+#   post_analysis      → {assessment, recommendations}
+#
+# VLM scoring: Trial = (Time + n_missed×40) × bonus / Ka
+#   Ka = 1.5 (onboard)   bonus = 0.8 (pad landing)
+# ────────────────────────────────────────────────────────────────────
+
+vlm_race_advisor_node:
+  ros__parameters:
+
+    # ── Ollama / model ────────────────────────────────────────────
+    ollama_url:          "http://localhost:11434"
+    vlm_model:           "llama3.2-vision:11b"
+    vlm_timeout_sec:     30.0
+    vlm_max_wall_sec:    20.0
+    vlm_image_quality:   50
+    vlm_image_max_width: 320
+
+    # ── Confidence filter ─────────────────────────────────────────
+    vlm_min_confidence: 0.45
+
+    # ── 1. H-gate direction decision ──────────────────────────────
+    gate_vlm_area_threshold: 5000.0
+    gate_vlm_cooldown_sec: 15.0
+
+    # ── 2. Line recovery (numeric commands) ───────────────────────
+    vlm_line_lost_trigger_sec: 3.0
+    line_recovery_cooldown_sec: 10.0
+
+    # ── 3. Gate validation (anti false-positive) ──────────────────
+    gate_validation_enabled: false
+    gate_validation_area_min: 2000.0
+    gate_validation_cooldown_sec: 15.0
+
+    # ── 4. Landing pad confirmation ───────────────────────────────
+    pad_confirmation_enabled: true
+    pad_confirmation_cooldown_sec: 15.0
+
+    # ── 5. Navigation steering (co-pilot, dual-cam) ──────────────
+    nav_steering_enabled: true
+    nav_steering_interval_sec: 20.0
+
+    # ── 6. Return guidance (VLM-guided return to pad) ─────────────
+    return_guidance_enabled: true
+    return_guidance_interval_sec: 15.0
+
+    # ── 7. Landing alignment (precision centering during descent) ─
+    landing_alignment_enabled: true
+    landing_alignment_interval_sec: 15.0
+
+    # ── 8. Gate centering (fine alignment on approach) ────────────
+    gate_centering_enabled: true
+    gate_centering_area_min: 4000.0
+    gate_centering_cooldown_sec: 15.0
+
+    # ── 9. H-gate traversal (visual verification) ────────────────
+    hgate_traversal_enabled: true
+
+    # ── 10. Hazard detection (safety scan, dual-cam) ──────────────
+    hazard_detection_enabled: false
+    hazard_detection_interval_sec: 30.0
+
+    # ── 11. Takeoff readiness (one-shot environment check) ────────
+    takeoff_readiness_enabled: false
+
+    # ── 12. Altitude advisor (periodic altitude suggestion) ───────
+    altitude_advisor_enabled: false
+    altitude_advisor_interval_sec: 30.0
+
+    # ── 13. Progress verification (periodic sanity check) ─────────
+    progress_verification_enabled: false
+    progress_verification_interval_sec: 60.0
+
+    # ── 14. Post-race analysis (text-only report after landing) ───
+    post_race_analysis_enabled: true
+
+    # ── Operator prompt ───────────────────────────────────────────
+    user_prompt_ttl_sec: 60.0
+
+    # ── Debug image ───────────────────────────────────────────────
+    publish_debug_image: true
+    debug_rate_hz: 2.0

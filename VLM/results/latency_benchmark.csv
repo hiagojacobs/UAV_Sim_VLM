@@ -1,0 +1,2 @@
+timestamp,model,t1_first_token,t2_action_ready,t3_total,action
+2026-04-03 00:12:00,llama3.2-vision:11b,4.987011563999658,4.987011563999658,6.10979454199969,straight

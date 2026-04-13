@@ -1,0 +1,108 @@
+<?xml version="1.0"?>
+<!--
+  Petrobras DRP - Suspended Platform (Plataforma Suspendida)
+  Dimensions per Figure 4: 1.0m x 1.0m pad, elevated 1.25m
+  Blue surface, yellow border stripes (5cm), landing target:
+    - Yellow circle ring: outer Ø0.8m, inner Ø0.5m
+    - Yellow cross (+) inside blue center
+  Pier support extends in +X direction (0.5m).
+  Rotate model 180° (yaw=π) when pier should face -X.
+  2 of these are placed in the arena
+-->
+<sdf version="1.9">
+  <model name="suspended_platform">
+    <static>true</static>
+    <link name="link">
+
+      <!-- Platform surface - 1.0m x 1.0m at 1.25m, BLUE -->
+      <visual name="platform">
+        <pose>0 0 1.25 0 0 0</pose>
+        <geometry><box><size>1.0 1.0 0.04</size></box></geometry>
+        <material>
+          <ambient>0.15 0.25 0.6 1</ambient>
+          <diffuse>0.2 0.3 0.7 1</diffuse>
+          <specular>0.1 0.1 0.15 1</specular>
+        </material>
+      </visual>
+      <collision name="platform_col">
+        <pose>0 0 1.25 0 0 0</pose>
+        <geometry><box><size>1.0 1.0 0.04</size></box></geometry>
+      </collision>
+
+      <!-- Pier / support structure extending in +X from pad edge -->
+      <visual name="pier">
+        <pose>0.75 0 0.625 0 0 0</pose>
+        <geometry><box><size>0.5 1.0 1.25</size></box></geometry>
+        <material>
+          <ambient>0.45 0.45 0.5 1</ambient>
+          <diffuse>0.5 0.5 0.55 1</diffuse>
+        </material>
+      </visual>
+      <collision name="pier_col">
+        <pose>0.75 0 0.625 0 0 0</pose>
+        <geometry><box><size>0.5 1.0 1.25</size></box></geometry>
+      </collision>
+
+      <!-- Pier top (flush with platform) -->
+      <visual name="pier_top">
+        <pose>0.75 0 1.25 0 0 0</pose>
+        <geometry><box><size>0.5 1.0 0.04</size></box></geometry>
+        <material>
+          <ambient>0.15 0.25 0.6 1</ambient>
+          <diffuse>0.2 0.3 0.7 1</diffuse>
+        </material>
+      </visual>
+
+      <!-- Yellow border stripes (5cm, on pad only) -->
+      <visual name="stripe_front">
+        <pose>0.475 0 1.275 0 0 0</pose>
+        <geometry><box><size>0.05 1.0 0.005</size></box></geometry>
+        <material><ambient>1 0.9 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material>
+      </visual>
+      <visual name="stripe_back">
+        <pose>-0.475 0 1.275 0 0 0</pose>
+        <geometry><box><size>0.05 1.0 0.005</size></box></geometry>
+        <material><ambient>1 0.9 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material>
+      </visual>
+      <visual name="stripe_left">
+        <pose>0 -0.475 1.275 0 0 0</pose>
+        <geometry><box><size>1.0 0.05 0.005</size></box></geometry>
+        <material><ambient>1 0.9 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material>
+      </visual>
+      <visual name="stripe_right">
+        <pose>0 0.475 1.275 0 0 0</pose>
+        <geometry><box><size>1.0 0.05 0.005</size></box></geometry>
+        <material><ambient>1 0.9 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material>
+      </visual>
+
+      <!-- Landing target: yellow circle ring (outer Ø0.8m per Figure 4) -->
+      <visual name="circle_outer">
+        <pose>0 0 1.274 0 0 0</pose>
+        <geometry><cylinder><radius>0.40</radius><length>0.004</length></cylinder></geometry>
+        <material><ambient>1 0.9 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material>
+      </visual>
+      <!-- Blue center fill (inner Ø0.5m) -->
+      <visual name="circle_inner">
+        <pose>0 0 1.2745 0 0 0</pose>
+        <geometry><cylinder><radius>0.25</radius><length>0.004</length></cylinder></geometry>
+        <material>
+          <ambient>0.15 0.25 0.6 1</ambient>
+          <diffuse>0.2 0.3 0.7 1</diffuse>
+        </material>
+      </visual>
+
+      <!-- Landing target: yellow cross (+) inside blue center -->
+      <visual name="cross_h">
+        <pose>0 0 1.276 0 0 0</pose>
+        <geometry><box><size>0.40 0.035 0.004</size></box></geometry>
+        <material><ambient>1 0.9 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material>
+      </visual>
+      <visual name="cross_v">
+        <pose>0 0 1.276 0 0 0</pose>
+        <geometry><box><size>0.035 0.40 0.004</size></box></geometry>
+        <material><ambient>1 0.9 0 1</ambient><diffuse>1 0.95 0 1</diffuse></material>
+      </visual>
+
+    </link>
+  </model>
+</sdf>

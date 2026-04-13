@@ -1,0 +1,30 @@
+timestamp,attempt,event
+2026-04-10 19:23:21.498,0,Gate_Passed_Yellow
+2026-04-10 19:23:57.911,0,Gate_Passed_Red
+2026-04-10 19:24:20.377,0,Gate_Passed_Yellow
+2026-04-10 19:24:48.471,0,Target_1_Reached
+2026-04-10 19:25:24.422,0,Target_2_Reached
+2026-04-10 19:25:24.433,0,"QR_Found_W,W,W,W,2"
+2026-04-10 19:25:24.550,0,QR_Found_INSUL_C
+2026-04-10 19:25:24.952,0,QR_Found_text_here_or_none
+2026-04-10 19:25:35.610,0,QR_Found_INSUL_A
+2026-04-10 19:25:38.648,0,QR_Found_QWERTYUIOPASDFG
+2026-04-10 19:25:44.430,0,QR_Found_1234567890abcdef
+2026-04-10 19:25:44.979,0,QR_Found_INSUL_B
+2026-04-10 19:25:47.310,0,QR_Found_text_1
+2026-04-10 19:25:56.008,0,QR_Found_Qr code here or none
+2026-04-10 19:26:07.507,0,Gate_Passed_Red
+2026-04-10 19:26:45.810,0,Target_3_Reached
+2026-04-10 19:26:45.874,0,QR_Found_VICTIM:Adult:Floor3
+2026-04-10 19:26:48.224,0,QR_Found_text_here_or_none
+2026-04-10 19:26:51.234,0,QR_Found_QR code here or none
+2026-04-10 19:26:59.488,0,QR_Found_1234567890abcdef
+2026-04-10 19:27:00.346,0,QR_Found_INFO:Emergency_Exit
+2026-04-10 19:27:06.732,0,QR_Found_VICTIM:Child:Floor2
+2026-04-10 19:27:14.500,0,QR_Found_https://www.google.com/search?q=QR+code&rlz=1C5CHFA_enUSUSUSUS-enUSUSUSUS-EN&source=lnms&sa=X&ved=0ahUKEwiJvMjVqJX3x
+2026-04-10 19:27:17.331,0,QR_Found_text_1
+2026-04-10 19:27:18.138,0,QR_Found_VICTIM:Adult:Floor1
+2026-04-10 19:27:19.907,0,QR_Found_QR1234567890
+2026-04-10 19:27:26.124,0,QR_Found_QR1234567890abcdef
+2026-04-10 19:27:58.517,0,Gate_Passed_Yellow
+2026-04-10 19:28:18.518,0,Target_4_Reached

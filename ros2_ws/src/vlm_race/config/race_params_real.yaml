@@ -1,0 +1,146 @@
+# ──────────────────────────────────────────────────────────────────────
+# VLM Autonomous Race - REAL DRONE Configuration
+# Hardware: ZED Mini (VIO + Forward Camera) + Webcam (Downward) + Pixhawk
+#
+# Key differences vs SITL:
+#   - Camera topics point to real hardware devices
+#   - QoS = BEST_EFFORT (real drivers use BEST_EFFORT by default)
+#   - Conservative speeds and gains
+#   - Battery monitoring enabled
+#   - RC safety switches enabled (override to LAND / RTL)
+#   - EKF stabilisation longer (real IMU convergence)
+#   - Debug images disabled (save bandwidth)
+#   - Wider HSV ranges for real-world lighting
+# ──────────────────────────────────────────────────────────────────────
+
+race_manager:
+  ros__parameters:
+    use_mavros: true
+    mavros_namespace: "/mavros"
+    target_altitude: 1.2
+    race_speed: 0.35
+    setpoint_frame_id: 'map'
+    auto_start: false
+    ekf_stabilization_seconds: 15.0
+    pose_timeout_seconds: 3.0
+    takeoff_reached_threshold: 0.15
+    landed_altitude_threshold: 0.15
+
+    # Line-following PD controller (conservative for real flight)
+    line_lateral_gain: 0.35
+    line_derivative_gain: 0.4
+    line_centering_gain: 0.20
+    line_angle_gain: 0.5
+    max_line_yaw_rate: 0.45
+    line_offset_smoothing: 0.5
+    line_dead_zone: 0.01
+    line_slow_when_off: 0.5
+    line_offset_sign: -1
+    line_lost_hover_timeout: 2.0
+
+    # Gate centering
+    gate_centering_gain: 0.4
+    gate_centering_min_area: 800
+    gate_centering_yaw_gain: 0.2
+
+    # Race structure
+    total_gates: 5
+    total_laps: 1
+    hgate_under_altitude: 0.75
+    hgate_over_altitude: 1.5
+    hgate_clearing_time: 3.5
+    hgate_clearing_speed: 0.25
+    horizontal_gate_mode: 'bottom_entry'
+
+    # Landing (two-phase: center then descend)
+    landing_descent_step: 0.03
+    landing_pad_centering_gain: 0.008
+    landing_pad_pixel_tolerance: 15
+    min_landing_altitude: 0.12
+    landing_center_threshold: 0.15
+
+    # Return-to-pad fallback
+    return_waypoint_timeout: 10.0
+    path_record_interval: 1.0
+    line_lost_return_timeout: 20.0
+
+    # Ka coefficient
+    autonomy_mode: 'onboard'
+
+    # Safety
+    min_battery_voltage: 14.0
+    rc_safety_enabled: true
+    rc_land_channel: 7
+    rc_rtl_channel: 8
+    rc_switch_pwm_threshold: 1500
+    twist_linear_max: 1.0
+    twist_angular_max: 1.5
+
+gate_detector:
+  ros__parameters:
+    # Forward camera = ZED Mini left rectified
+    camera_topic: '/zedm/zed_node/left/image_rect_color'
+    camera_qos_reliable: false
+    publish_debug_image: false
+    detection_rate: 15.0
+
+    # Wider HSV range for real lighting
+    magenta_hue_min: 135
+    magenta_hue_max: 175
+    magenta_sat_min: 40
+    magenta_val_min: 40
+
+    min_gate_area: 500
+    gate_approach_area: 3000
+    gate_near_area: 12000
+    gate_pass_min_peak_area: 5000
+    gate_pass_cooldown: 2.5
+
+vision_detector:
+  ros__parameters:
+    camera_topic: '/camera/down/image_raw'
+    camera_qos_reliable: false
+    pose_qos_reliable: false
+    use_adaptive_threshold: true
+    publish_debug_image: false
+    pose_topic: '/mavros/local_position/pose'
+    pose_yaw_enu: true
+
+    # Solid-line detector v2: contour-based with shape filtering
+    line_detection_mode: 'solid'
+    line_roi_top_fraction: 0.55
+    line_black_threshold: 80
+    line_blur_kernel: 5
+    line_center_band_fraction: 0.80
+    line_max_width_px: 80
+    use_street_detection: false
+
+    solid_line_dilate_px: 5
+    solid_line_min_area: 150.0
+    solid_line_min_thinness: 4.0
+    solid_line_max_width_px: 100
+    solid_line_persist_sec: 1.5
+    street_max_width_px: 300
+
+    t1_marker_hue_min: 0
+    t1_marker_hue_max: 10
+    t1_marker_sat_min: 80
+    t1_marker_val_min: 80
+    t1_marker_min_area: 300
+
+    # Direction marker detection (green arrow near gates)
+    direction_marker_hue_min: 30
+    direction_marker_hue_max: 90
+    direction_marker_sat_min: 50
+    direction_marker_val_min: 50
+    direction_marker_min_area: 150
+
+    # Landing pad H - wider ranges for real lighting
+    landing_pad_h_white_min: 180
+    landing_pad_h_blue_hue_min: 95
+    landing_pad_h_blue_hue_max: 135
+    landing_pad_h_blue_sat_min: 40
+    landing_pad_h_min_area: 300
+
+    qr_below_zone_bottom_fraction: 0.70
+    qr_below_zone_center_width: 0.85

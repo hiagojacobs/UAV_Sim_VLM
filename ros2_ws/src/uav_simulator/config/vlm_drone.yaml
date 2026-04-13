@@ -1,0 +1,208 @@
+# VLM Air Drone Configuration - Based on Real Drone Parameters
+# Translated from ArduPilot (ArduCopter) to PX4
+
+# ================================
+# EKF2 - POSITION ESTIMATION
+# ================================
+# Vision-based navigation (EK3_SRC1_* all set to 6 = ExternalNav)
+EKF2_HGT_REF: 3           # Vision height reference
+EKF2_EV_CTRL: 15          # Enable: Horiz pos(1) + Vert pos(2) + Horiz vel(4) + Yaw(8) = 15
+EKF2_GPS_CHECK: 0         # Disable GPS checks (AHRS_GPS_USE: 0)
+
+# EKF2 Vision Noise (from EK3_*_M_NSE)
+EKF2_EVP_NOISE: 0.5       # Position noise (EK3_POSNE_M_NSE: 0.5)
+EKF2_EVV_NOISE: 0.3       # Velocity noise (EK3_VELNE_M_NSE: 0.3)
+EKF2_EVA_NOISE: 0.5       # Angle/Yaw noise (EK3_YAW_M_NSE: 0.5)
+EKF2_EV_DELAY: 10.0       # Vision delay ms (EK3_FLOW_DELAY: 10)
+
+# EKF2 Innovation Gates (from EK3_*_I_GATE)
+EKF2_EVP_GATE: 5.0        # Position gate (EK3_POS_I_GATE: 500 → 5 sigma)
+EKF2_EVV_GATE: 5.0        # Velocity gate (EK3_VEL_I_GATE: 500 → 5 sigma)
+
+# EKF2 Barometer
+EKF2_BARO_NOISE: 2.0      # Baro noise (EK3_ALT_M_NSE: 2)
+EKF2_BARO_GATE: 5.0       # Baro gate (EK3_HGT_I_GATE: 500 → 5 sigma)
+
+# EKF2 Gyro & Accel
+EKF2_ABL_LIM: 1.0         # Accel bias limit (EK3_ACC_BIAS_LIM: 1)
+EKF2_ACC_NOISE: 0.35      # Accel noise (EK3_ACC_P_NSE: 0.35)
+EKF2_GYR_NOISE: 0.015     # Gyro noise (EK3_GYRO_P_NSE: 0.015)
+
+# EKF2 Options
+EKF2_MAG_TYPE: 5          # No magnetometer (SYS_HAS_MAG: 0)
+EKF2_DRAG_NOISE: 0.5      # Drag noise (EK3_DRAG_M_NSE: 0.5)
+
+# ================================
+# ATTITUDE CONTROL - Angle P
+# ================================
+# From ATC_ANG_*_P: 4.5
+MC_ROLL_P: 6.5            # Roll angle P (ArduPilot ATC_ANG_RLL_P: 4.5, scaled for PX4)
+MC_PITCH_P: 6.5           # Pitch angle P (ArduPilot ATC_ANG_PIT_P: 4.5)
+MC_YAW_P: 2.8             # Yaw angle P (ArduPilot ATC_ANG_YAW_P: 4.5, typically lower in PX4)
+
+# Velocity limits for safe indoor flight
+MPC_XY_VEL_MAX: 3.0   # Max horizontal velocity (m/s)
+MPC_Z_VEL_MAX_UP: 2.5 # Max ascent velocity (m/s) - quicker takeoff in sim
+MPC_Z_VEL_MAX_DN: 1.0 # Max descent velocity (m/s)
+
+# Acceleration limits
+MPC_ACC_HOR: 3.0      # Max horizontal acceleration (m/s²)
+MPC_ACC_UP_MAX: 6.0   # Max ascent acceleration (m/s²) - helps lift off ground in sim
+MPC_ACC_DOWN_MAX: 3.0 # Max descent acceleration (m/s²)
+# ================================
+# RATE CONTROL - PIDs
+# ================================
+# Roll Rate (from ATC_RAT_RLL_*)
+MC_ROLLRATE_P: 0.15       # ArduPilot: 0.135
+MC_ROLLRATE_I: 0.2        # ArduPilot: 0.135 (scaled up for PX4)
+MC_ROLLRATE_D: 0.003      # ArduPilot: 0.0036
+MC_ROLLRATE_K: 1.0        # Feed-forward gain
+
+# Pitch Rate (from ATC_RAT_PIT_*)
+MC_PITCHRATE_P: 0.15      # ArduPilot: 0.135
+MC_PITCHRATE_I: 0.2       # ArduPilot: 0.135
+MC_PITCHRATE_D: 0.003     # ArduPilot: 0.0036
+MC_PITCHRATE_K: 1.0       # Feed-forward gain
+
+# Yaw Rate (from ATC_RAT_YAW_*)
+MC_YAWRATE_P: 0.2         # ArduPilot: 0.18
+MC_YAWRATE_I: 0.02        # ArduPilot: 0.018
+MC_YAWRATE_D: 0.0         # ArduPilot: 0
+
+# Rate integral limits (from ATC_RAT_*_IMAX: 0.5)
+MC_RR_INT_LIM: 0.3        # Roll rate integral limit
+MC_PR_INT_LIM: 0.3        # Pitch rate integral limit
+MC_YR_INT_LIM: 0.3        # Yaw rate integral limit
+
+# Acro/Manual rate limits (from PILOT_Y_RATE, ACRO_Y_RATE)
+MC_YAWRATE_MAX: 200.0     # Max yaw rate deg/s (ArduPilot PILOT_Y_RATE: 202.5)
+MC_PITCHRATE_MAX: 220.0   # Max pitch rate deg/s
+MC_ROLLRATE_MAX: 220.0    # Max roll rate deg/s
+
+# ================================
+# POSITION CONTROL
+# ================================
+# Horizontal position (from PSC_POSXY_P: 1)
+MPC_XY_P: 1.0             # ArduPilot PSC_POSXY_P: 1
+
+# Vertical position (from PSC_POSZ_P: 1)
+MPC_Z_P: 1.0              # ArduPilot PSC_POSZ_P: 1
+
+# ================================
+# VELOCITY CONTROL
+# ================================
+# Horizontal velocity PIDs (from PSC_VELXY_*)
+MPC_XY_VEL_P_ACC: 2.0     # ArduPilot PSC_VELXY_P: 2
+MPC_XY_VEL_I_ACC: 1.0     # ArduPilot PSC_VELXY_I: 1
+MPC_XY_VEL_D_ACC: 0.25    # ArduPilot PSC_VELXY_D: 0.25
+
+# Vertical velocity PIDs (from PSC_VELZ_*)
+MPC_Z_VEL_P_ACC: 5.0      # ArduPilot PSC_VELZ_P: 5
+MPC_Z_VEL_I_ACC: 0.4      # ArduPilot PSC_VELZ_I: 0 → using reasonable default
+MPC_Z_VEL_D_ACC: 0.0      # ArduPilot PSC_VELZ_D: 0
+
+# ================================
+# VELOCITY LIMITS
+# ================================
+# From WPNAV_SPEED: 1000 cm/s = 10 m/s
+MPC_XY_VEL_MAX: 10.0      # Max horizontal velocity (ArduPilot WPNAV_SPEED: 10 m/s)
+MPC_XY_CRUISE: 5.0        # Cruise velocity
+
+# From WPNAV_SPEED_UP: 250 cm/s = 2.5 m/s
+MPC_Z_VEL_MAX_UP: 2.5     # Max ascent (ArduPilot WPNAV_SPEED_UP: 2.5 m/s)
+
+# From WPNAV_SPEED_DN: 150 cm/s = 1.5 m/s
+MPC_Z_VEL_MAX_DN: 1.5     # Max descent (ArduPilot WPNAV_SPEED_DN: 1.5 m/s)
+
+# Manual mode velocities (from PILOT_SPEED_*)
+MPC_VEL_MANUAL: 10.0      # Manual mode max velocity
+# MPC_Z_VEL_MAX: 2.5        # Removed: Not a valid PX4 parameter
+
+# ================================
+# ACCELERATION LIMITS
+# ================================
+# From WPNAV_ACCEL: 250 cm/s² = 2.5 m/s²
+MPC_ACC_HOR: 2.5          # Horizontal accel (ArduPilot WPNAV_ACCEL: 2.5 m/s²)
+MPC_ACC_HOR_MAX: 5.0      # Max horizontal accel
+
+# From WPNAV_ACCEL_Z: 100 cm/s² = 1.0 m/s²
+MPC_ACC_UP_MAX: 2.5       # Max ascent accel (ArduPilot PILOT_ACCEL_Z: 2.5 m/s²)
+MPC_ACC_DOWN_MAX: 1.5     # Max descent accel (ArduPilot WPNAV_ACCEL_Z: 1.0 m/s²)
+
+# Jerk limits (from PSC_JERK_XY: 5, PSC_JERK_Z: 5)
+MPC_JERK_AUTO: 5.0        # Jerk limit in auto mode
+MPC_JERK_MAX: 8.0         # Max jerk
+
+# ================================
+# THROTTLE / HOVER
+# ================================
+# From MOT_THST_HOVER: 0.6659018
+MPC_THR_HOVER: 0.666      # Hover throttle (ArduPilot MOT_THST_HOVER: 0.666)
+MPC_THR_MIN: 0.12         # Min throttle
+MPC_THR_MAX: 1.0          # Max throttle
+MPC_MANTHR_MIN: 0.08      # Manual throttle min
+
+# ================================
+# TAKEOFF & LANDING
+# ================================
+# From MIS_TAKEOFF_ALT, LAND_SPEED
+MPC_TKO_SPEED: 1.5        # Takeoff speed
+MPC_LAND_SPEED: 0.5       # Landing descend rate (ArduPilot LAND_SPEED: 0.5 m/s)
+MPC_LAND_ALT1: 10.0       # Altitude for descend slowdown
+MPC_LAND_ALT2: 5.0        # Altitude for landing detection
+MIS_TAKEOFF_ALT: 1.5      # Default takeoff altitude
+
+# ================================
+# WAYPOINT NAVIGATION
+# ================================
+# From WPNAV_RADIUS: 200 cm = 2.0 m
+NAV_ACC_RAD: 2.0          # Acceptance radius (ArduPilot WPNAV_RADIUS: 2.0 m)
+MPC_YAW_MODE: 0           # Yaw towards waypoint (WP_YAW_BEHAVIOR: 2)
+
+# ================================
+# ARMING & SAFETY
+# ================================
+# From ARMING_CHECK: 0, COM_ARM_*, etc.
+COM_ARM_WO_GPS: 1         # Allow arming without GPS
+COM_ARM_MAG_STR: 0        # Disable mag strength check
+COM_ARM_MAG_ANG: 0        # Disable mag angle check
+COM_RC_IN_MODE: 1         # No RC required (COM_RC_IN_MODE was set to allow offboard)
+COM_PREARM_MODE: 0        # No pre-arm safety
+COM_ARM_CHK_ESCS: 0       # Disable ESC checks
+COM_ARM_IMU_ACC: 0.7      # IMU accel threshold (ArduPilot ARMING_ACCTHRESH: 0.75)
+COM_ARM_IMU_GYR: 0.25     # IMU gyro threshold
+
+# Disable arming checks (ArduPilot ARMING_CHECK: 0)
+COM_ARM_MIS_REQ: 0        # No mission required
+
+# ================================
+# FAILSAFE SETTINGS
+# ================================
+# From FS_* parameters
+NAV_RCL_ACT: 0            # RC loss: disabled (FS_DR_ENABLE: 2 but we want disabled in sim)
+NAV_DLL_ACT: 0            # Data link loss: disabled (FS_GCS_ENABLE: 0)
+COM_RCL_EXCEPT: 4         # Ignore RC loss in offboard
+COM_LOW_BAT_ACT: 0        # Low battery action: warning only
+
+# ================================
+# ALTITUDE MODE & SENSORS
+# ================================
+# Sensor configuration
+SYS_HAS_MAG: 0            # No magnetometer (COMPASS_ENABLE but GPS_USE: 0)
+SYS_HAS_GPS: 0            # GPS disabled (AHRS_GPS_USE: 0)
+
+# Altitude mode
+MPC_ALT_MODE: 0           # Terrain following off
+EKF2_HGT_REF: 3           # Use vision for height
+
+# ================================
+# FILTERS
+# ================================
+# From INS_GYRO_FILTER: 20, INS_ACCEL_FILTER: 20
+IMU_GYRO_CUTOFF: 30.0     # Gyro filter cutoff Hz (ArduPilot: 20)
+IMU_ACCEL_CUTOFF: 30.0    # Accel filter cutoff Hz (ArduPilot: 20)
+
+# Rate controller filters (from ATC_RAT_*_FLT*)
+# MC_DTERM_CUTOFF: 20.0     # Removed: Not a valid PX4 parameter
+
+COM_DISARM_PRFLT: 0.0   # Disable auto preflight disarming (prevents disarm if idle)

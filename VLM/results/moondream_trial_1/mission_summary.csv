@@ -1,0 +1,2 @@
+timestamp,model,trial_idx,total_queries,correct_actions,hallucinations_format,hallucinations_logic,mission_cleared
+2026-04-10 19:15:14,moondream,1,100,13,0,87,False

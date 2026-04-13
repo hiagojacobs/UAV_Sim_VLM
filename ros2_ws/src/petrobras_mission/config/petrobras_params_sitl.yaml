@@ -1,0 +1,180 @@
+# Petrobras Robotics Challenge - SITL Configuration
+# Arena: 8m x 8m, positions from petrobras_arena.sdf
+
+petrobras_manager:
+  ros__parameters:
+    use_mavros: true
+    mavros_namespace: "/mavros"
+    active_phase: 1
+    auto_start: true
+    max_attempts: 3
+    phase_timeout: 600.0
+    target_altitude: 1.8
+    land_altitude_threshold: 0.15
+    ekf_stabilization_seconds: 12.0
+    pose_timeout_seconds: 5.0
+    # Arena positions (from petrobras_arena.sdf, Figure 3)
+    coastal_base_x: -3.0
+    coastal_base_y: -3.25
+    coastal_base_z: 0.52
+    suspended_platform_1_x: -2.0
+    suspended_platform_1_y: 1.0
+    suspended_platform_1_z: 1.27
+    suspended_platform_2_x: 2.0
+    suspended_platform_2_y: -3.0
+    suspended_platform_2_z: 1.27
+    ground_base_1_x: -1.5
+    ground_base_1_y: 3.0
+    ground_base_1_z: 0.03
+    ground_base_2_x: 0.0
+    ground_base_2_y: 2.0
+    ground_base_2_z: 0.03
+    ground_base_3_x: 3.0
+    ground_base_3_y: 3.0
+    ground_base_3_z: 0.03
+    # Pipeline endpoints (70° diagonal, between GB2 and GB3)
+    pipeline_start_x: -0.7
+    pipeline_start_y: -4.7
+    pipeline_end_x: 2.7
+    pipeline_end_y: 4.7
+    pipeline_altitude: 0.35
+    # Phase 3 conformity
+    gas_min_conformity: 45
+    gas_max_conformity: 55
+    zero_min_conformity: -5
+    zero_max_conformity: 5
+    # Phase 3 timing
+    gas_read_timeout: 30.0
+    zero_wait_min: 30.0
+    zero_wait_max: 60.0
+    zero_read_timeout: 90.0
+    signal_duration: 10.0
+    # Gripper
+    gripper_enabled: false
+    gripper_actuator_index: 1
+    gripper_open_value: 1.0
+    gripper_close_value: 0.0
+    # Safety
+    min_battery_voltage: 0.0
+    rc_safety_enabled: false
+    setpoint_frame_id: 'map'
+    pose_qos_reliable: false
+    use_mapping: true
+    map_file_path: "~/petrobras_logs/base_map.json"
+
+petrobras_nav:
+  ros__parameters:
+    mavros_namespace: "/mavros"
+    cruise_altitude: 1.8
+    landing_descent_speed: 0.15
+    takeoff_climb_speed: 0.4
+    position_tolerance_xy: 0.3
+    position_tolerance_z: 0.2
+    landing_tolerance: 0.15
+    landed_altitude_threshold: 0.12
+    max_horizontal_speed: 0.5
+    max_vertical_speed: 0.3
+    position_p_gain: 0.6
+    position_d_gain: 0.2
+    altitude_p_gain: 0.8
+    yaw_p_gain: 1.0
+    pipeline_follow_speed: 0.25
+    pipeline_lateral_gain: 1.0
+    pipeline_altitude: 0.65
+    pipeline_start_x: -0.7
+    pipeline_start_y: -4.7
+    pipeline_end_x: 2.7
+    pipeline_end_y: 4.7
+    hover_position_hold_gain: 0.5
+    local_position_frame: 'enu'
+    pose_yaw_enu: true
+    pose_qos_reliable: false
+    heartbeat_rate: 20.0
+    twist_linear_max: 1.5
+    twist_angular_max: 2.0
+
+arena_vision:
+  ros__parameters:
+    camera_topic: '/camera/down/image_raw'
+    forward_camera_topic: '/camera/forward/image_raw'
+    camera_qos_reliable: true
+    publish_debug_image: true
+    detection_rate: 15.0
+    # Yellow (cross on landing target)
+    yellow_h_min: 20
+    yellow_h_max: 40
+    yellow_s_min: 100
+    yellow_v_min: 100
+    base_min_area: 300
+    # Blue circle (landing target background)
+    blue_h_min: 90
+    blue_h_max: 130
+    blue_s_min: 60
+    blue_v_min: 50
+    blue_min_area: 150
+    blue_circularity_min: 0.45
+    cross_yellow_ratio_min: 0.04
+    cross_yellow_ratio_max: 0.45
+    # Orange pipeline detection
+    orange_h_min: 5
+    orange_h_max: 25
+    orange_s_min: 150
+    orange_v_min: 100
+    pipeline_min_area: 500
+    # Sensor squares (red/green 5cm)
+    sensor_min_area: 200
+    sensor_max_area: 5000
+    red_h_min: 0
+    red_h_max: 10
+    red_h_min2: 170
+    red_h_max2: 180
+    red_s_min: 100
+    red_v_min: 80
+    green_h_min: 35
+    green_h_max: 85
+    green_s_min: 80
+    green_v_min: 60
+    # MDF base surface detection
+    base_surface_gray_min: 140
+    base_surface_gray_max: 220
+
+base_mapper:
+  ros__parameters:
+    camera_hfov_rad: 1.3962
+    camera_axis_flip_u: false
+    camera_axis_flip_v: true
+    merge_radius: 0.8
+    min_detections_to_confirm: 10
+    expected_base_count: 5
+    mapping_timeout: 180.0
+    search_altitude: 3.0
+    search_lane_spacing: 1.5
+    arena_x_min: -3.5
+    arena_x_max: 3.5
+    arena_y_min: -3.5
+    arena_y_max: 3.5
+    coastal_base_x: -3.0
+    coastal_base_y: -3.25
+    map_file_path: "~/petrobras_logs/base_map.json"
+    mavros_namespace: "/mavros"
+    pose_qos_reliable: false
+
+display_reader:
+  ros__parameters:
+    camera_topic: '/camera/down/image_raw'
+    camera_qos_reliable: true
+    display_min_area: 500
+    digit_threshold: 127
+    publish_debug_image: true
+    detection_rate: 10.0
+
+package_handler:
+  ros__parameters:
+    camera_topic: '/camera/down/image_raw'
+    camera_qos_reliable: true
+    cube_min_area: 400
+    cube_max_area: 8000
+    cube_black_threshold: 60
+    gripper_enabled: false
+    publish_debug_image: true
+    detection_rate: 10.0

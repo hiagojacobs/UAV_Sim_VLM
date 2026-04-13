@@ -1,0 +1,210 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="suspended_platform">
+    <static>true</static>
+    <link name="link">
+      
+      <!-- Main platform - 1.5m x 1.5m at height 1.25m (center between 1.0 and 1.5m) -->
+      <visual name="platform">
+        <pose>0 0 1.26 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>1.5 1.5 0.02</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.7 0.6 0.5 1</ambient>
+          <diffuse>0.8 0.7 0.6 1</diffuse>
+          <specular>0.1 0.1 0.1 1</specular>
+        </material>
+      </visual>
+      
+      <collision name="platform_collision">
+        <pose>0 0 1.26 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>1.5 1.5 0.02</size>
+          </box>
+        </geometry>
+      </collision>
+
+      <!-- Yellow border stripes - 5cm width on suspended platform -->
+      <!-- Front stripe -->
+      <visual name="stripe_front">
+        <pose>0.725 0 1.265 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.05 1.5 0.005</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>1 1 0 1</ambient>
+          <diffuse>1 1 0 1</diffuse>
+        </material>
+      </visual>
+
+      <!-- Back stripe -->
+      <visual name="stripe_back">
+        <pose>-0.725 0 1.265 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.05 1.5 0.005</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>1 1 0 1</ambient>
+          <diffuse>1 1 0 1</diffuse>
+        </material>
+      </visual>
+
+      <!-- Left stripe -->
+      <visual name="stripe_left">
+        <pose>0 -0.725 1.265 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>1.5 0.05 0.005</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>1 1 0 1</ambient>
+          <diffuse>1 1 0 1</diffuse>
+        </material>
+      </visual>
+
+      <!-- Right stripe -->
+      <visual name="stripe_right">
+        <pose>0 0.725 1.265 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>1.5 0.05 0.005</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>1 1 0 1</ambient>
+          <diffuse>1 1 0 1</diffuse>
+        </material>
+      </visual>
+
+      <!-- Support Tower Structure - 4 legs mimicking oil rig -->
+      <!-- Leg 1 - Front Left -->
+      <visual name="leg1">
+        <pose>-0.6 -0.6 0.625 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 1.25</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.3 0.3 0.3 1</ambient>
+          <diffuse>0.4 0.4 0.4 1</diffuse>
+        </material>
+      </visual>
+
+      <collision name="leg1_collision">
+        <pose>-0.6 -0.6 0.625 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 1.25</size>
+          </box>
+        </geometry>
+      </collision>
+
+      <!-- Leg 2 - Front Right -->
+      <visual name="leg2">
+        <pose>0.6 -0.6 0.625 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 1.25</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.3 0.3 0.3 1</ambient>
+          <diffuse>0.4 0.4 0.4 1</diffuse>
+        </material>
+      </visual>
+
+      <collision name="leg2_collision">
+        <pose>0.6 -0.6 0.625 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 1.25</size>
+          </box>
+        </geometry>
+      </collision>
+
+      <!-- Leg 3 - Back Left -->
+      <visual name="leg3">
+        <pose>-0.6 0.6 0.625 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 1.25</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.3 0.3 0.3 1</ambient>
+          <diffuse>0.4 0.4 0.4 1</diffuse>
+        </material>
+      </visual>
+
+      <collision name="leg3_collision">
+        <pose>-0.6 0.6 0.625 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 1.25</size>
+          </box>
+        </geometry>
+      </collision>
+
+      <!-- Leg 4 - Back Right -->
+      <visual name="leg4">
+        <pose>0.6 0.6 0.625 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 1.25</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.3 0.3 0.3 1</ambient>
+          <diffuse>0.4 0.4 0.4 1</diffuse>
+        </material>
+      </visual>
+
+      <collision name="leg4_collision">
+        <pose>0.6 0.6 0.625 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 1.25</size>
+          </box>
+        </geometry>
+      </collision>
+
+      <!-- Cross braces for stability visual -->
+      <visual name="brace1">
+        <pose>0 0 0.625 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>1.2 0.05 0.05</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.3 0.3 0.3 1</ambient>
+          <diffuse>0.4 0.4 0.4 1</diffuse>
+        </material>
+      </visual>
+
+      <visual name="brace2">
+        <pose>0 0 0.625 0 0 1.5708</pose>
+        <geometry>
+          <box>
+            <size>1.2 0.05 0.05</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.3 0.3 0.3 1</ambient>
+          <diffuse>0.4 0.4 0.4 1</diffuse>
+        </material>
+      </visual>
+
+    </link>
+  </model>
+</sdf>

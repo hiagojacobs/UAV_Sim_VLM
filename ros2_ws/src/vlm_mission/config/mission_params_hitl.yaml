@@ -1,0 +1,260 @@
+# VLM Air Mission - HITL (Hardware In The Loop) Configuration
+# Gazebo provides simulated cameras and world.
+# PX4 runs on the REAL Pixhawk (connected via USB/serial).
+# Motors spin for real -- REMOVE PROPELLERS before testing!
+#
+# Vision/cameras: same as SITL (Gazebo topics, RELIABLE QoS)
+# Safety/velocities: conservative like real drone
+# Coordinates: same as SITL (simulated arena)
+
+mission_manager:
+  ros__parameters:
+    use_mavros: true
+    mavros_namespace: "/mavros"
+    target_altitude: 1.5
+    land_xy_tolerance: 0.2
+    center_hold_seconds: 3.0
+    landed_altitude_threshold: 0.15
+    pre_landing_yaw_deg: 0.0
+    pre_landing_yaw_tolerance: 0.15
+    return_to_h_xy_tolerance: 0.5
+    landing_pad_x: -10.5
+    landing_pad_y: -6.0
+    landing_pad_z: 0.0
+    delivery_marker_t1_x: 6.0
+    delivery_marker_t1_y: 10.5
+    delivery_marker_t1_z: 0.0
+    tower_t2_x: 9.0
+    tower_t2_y: 6.0
+    tower_inspect_altitude: 1.7
+    tower_inspect_radius: 1.8
+    tower_inspect_duration: 30.0
+    tower_inspect_arc_degrees: 220.0        # Arco de orbita (grados): 360=circulo completo, 180=medio circulo delantero
+    building_inspect_arc_degrees: 360.0     # Arco de orbita del building (grados)
+    tower_approach_distance: 3.0
+    tower_approach_timeout: 12.0
+    building_t3_x: 9.0
+    building_t3_y: -6.0
+    building_inspect_altitude: 1.3
+    building_inspect_radius: 1.5
+    building_inspect_duration: 50.0
+    building_approach_distance: 3.0
+    building_approach_timeout: 12.0
+    # Delivery mode: hover at 0.5m and release (avoids re-arm delay)
+    delivery_hover_release: true
+    delivery_hover_altitude: 0.5
+    # Gripper / package release
+    gripper_enabled: true
+    gripper_actuator_index: 1
+    gripper_open_value: 1.0
+    gripper_close_value: 0.0
+    gripper_open_wait_seconds: 2.5
+    gripper_confirm_seconds: 1.5
+    setpoint_frame_id: 'map'
+    orbit_max_position_error: 1.5
+    # EKF origin (required for VIO without GPS on real hardware)
+    set_ekf_origin: true
+    ekf_origin_lat: 0.0
+    ekf_origin_lon: 0.0
+    ekf_origin_alt: 0.0
+    # Safety: monitor real battery, longer EKF stabilization
+    ekf_stabilization_seconds: 15.0
+    pose_timeout_seconds: 5.0
+    min_battery_voltage: 10.8                  # 3S LiPo (~20% restante, max=12.6V)
+    mission_flying_timeout: 300.0
+    # RC safety switch (LAND > RTL > any mission command)
+    rc_safety_enabled: true
+    rc_land_channel: 7
+    rc_rtl_channel: 8
+    rc_switch_pwm_threshold: 1500
+    # Attempt tracking (disabled = unlimited runs; enable for competition)
+    attempts_enabled: false
+    max_attempts: 3
+
+navigation:
+  ros__parameters:
+    mavros_namespace: "/mavros"
+    enable_line_following: true
+    # Lateral-dominant controller (matches real drone tuning)
+    line_follow_speed: 0.4
+    turn_speed: 0.4
+    line_centering_gain: 0.08
+    line_offset_sign: -1
+    max_line_yaw_rate: 0.12
+    line_boost_when_off: 1.0
+    line_dead_zone: 0.02
+    line_slow_when_off: 0.4
+    line_slow_off_threshold: 0.12
+    line_lateral_gain: 0.7
+    line_offset_smoothing: 0.30
+    line_derivative_gain: 0.08
+    line_integral_gain: 0.04
+    line_angle_gain: 0.25
+    line_lookahead_gain: 0.3
+    forward_after_turn_seconds: 2.0
+    return_speed_factor: 0.50
+    return_turn_gain: 0.8
+    return_turn_max_rate: 0.6
+    return_forward_after_turn_seconds: 3.5
+    crossroad_center_tolerance: 0.08
+    crossroad_center_hold_sec: 0.5
+    crossroad_center_timeout: 4.0
+    off_path_return_seconds: 5.0
+    off_path_offset_threshold: 0.6
+    line_search_max_seconds: 30.0
+    t1_marker_center_tolerance: 0.10
+    center_t1_hold_seconds: 1.0
+    center_t1_line_offset_tolerance: 0.08
+    landing_pad_h_center_tolerance: 0.05
+    landing_pad_approach_distance: 1.5
+    max_distance_from_base: 35.0
+    min_nav_altitude: 0.8
+    target_altitude: 1.5
+    altitude_gain: 1.0
+    waypoint_save_interval_sec: 2.0
+    waypoint_reached_distance: 1.25
+    local_position_frame: 'enu'
+    pose_yaw_enu: true
+    cmd_vel_after_turn_frame: 'world_enu'
+    cmd_vel_ned_axes: false
+    # SITL arena coordinates (simulated world)
+    arena_x_min: -12.0
+    arena_x_max: 12.0
+    arena_y_min: -12.0
+    arena_y_max: 16.0
+    landing_pad_x: -10.5
+    landing_pad_y: -6.0
+    landing_pad_z: 0.0
+    delivery_marker_t1_x: 6.0
+    delivery_marker_t1_y: 10.5
+    delivery_marker_t1_z: 0.0
+    # QR Fallback: navegacion por posicion cuando no hay codigos QR
+    qr_fallback_enabled: true               # Habilitar fallback por posicion (giro + deteccion de target)
+    tower_t2_x: 9.0                         # Posicion X de la torre T2 (ENU, m)
+    tower_t2_y: 6.0                         # Posicion Y de la torre T2 (ENU, m)
+    building_t3_x: 9.0                      # Posicion X del edificio T3 (ENU, m)
+    building_t3_y: -6.0                     # Posicion Y del edificio T3 (ENU, m)
+    qr_fallback_target_radius: 1.5          # Radio de proximidad para detectar target sin QR (m)
+    # Conservative velocity limits for real hardware
+    twist_linear_max: 1.0
+    twist_angular_max: 1.5
+    depth_avoidance_enabled: true
+    gate_fly_over_climb_speed: 0.4
+    gate_fly_over_extra_alt: 0.8
+    gate_fly_over_forward_speed: 0.25
+    gate_fly_over_pass_seconds: 3.0
+    gate_fly_over_descend_speed: 0.25
+    gate_fly_through_speed: 0.3
+    gate_fly_through_centering_gain: 0.35
+    gate_fly_through_opening_height: 0.9
+    gate_fly_through_target_alt: 0.45
+    gate_fly_through_safety_margin: 0.60
+    gate_fly_through_descend_speed: 0.35
+    gate_fly_through_pass_seconds: 5.0
+
+# VIO Bridge (uses Gazebo odom for HITL, but with rate limiting)
+sim_vio_bridge:
+  ros__parameters:
+    mavros_namespace: "/mavros"
+    odometry_topic: '/model/x500_vlm_0/odometry'
+    output_frame_id: 'odom'
+    odom_qos_reliable: true
+    max_publish_rate: 30.0
+    warmup_messages: 10
+
+# Vision: same as SITL (Gazebo cameras, RELIABLE QoS)
+vision_detector:
+  ros__parameters:
+    camera_topic: '/camera/down/image_raw'
+    camera_qos_reliable: true
+    pose_qos_reliable: true
+    use_adaptive_threshold: true
+    publish_debug_image: true
+    pose_topic: '/mavros/local_position/pose'
+    pose_yaw_enu: false
+    line_roi_top_fraction: 0.6
+    line_black_threshold: 90
+    line_blur_kernel: 5
+    line_morph_closing: 3
+    line_min_black_pixels: 40
+    line_street_min_mean_gray: 60
+    line_center_band_fraction: 0.65
+    line_max_width_px: 50
+    line_min_width_px: 3
+    line_nav_band_fraction: 0.60
+    line_max_row_density: 0.65
+    line_shadow_max_gray: 60
+    line_hls_l_min: 120
+    line_hls_s_max: 80
+    line_hls_connect_dashes: true
+    line_dash_close_h: 40
+    line_dash_close_w: 3
+    line_min_contrast: 40
+    line_detection_mode: 'dashed'
+    use_street_detection: true
+    street_white_threshold: 150
+    street_min_width_px: 15
+    street_max_width_px: 300
+    t1_marker_hue_min: 0
+    t1_marker_hue_max: 10
+    t1_marker_sat_min: 100
+    t1_marker_val_min: 100
+    t1_marker_min_area: 500
+    landing_pad_h_white_min: 200
+    landing_pad_h_blue_hue_min: 100
+    landing_pad_h_blue_hue_max: 130
+    landing_pad_h_blue_sat_min: 50
+    landing_pad_h_min_area: 500
+    qr_below_zone_bottom_fraction: 0.60
+    qr_below_zone_center_width: 0.85
+
+qr_reader:
+  ros__parameters:
+    camera_topic: '/camera/down/image_raw'
+    front_camera_topic: '/camera/forward/image_raw'
+    camera_qos_reliable: true
+    detection_rate: 10.0
+
+depth_avoidance_node:
+  ros__parameters:
+    depth_topic: '/camera/depth/image_raw'
+    depth_qos_reliable: true
+    enabled: true
+    processing_rate: 10.0
+    left_zone_frac: 0.33
+    right_zone_start_frac: 0.67
+    roi_top_frac: 0.15
+    roi_bottom_frac: 0.85
+    min_valid_depth: 0.3
+    max_valid_depth: 15.0
+    warn_distance: 2.5
+    critical_distance: 1.2
+    emergency_distance: 0.7
+    lateral_speed: 0.25
+    climb_speed: 0.25
+    slowdown_factor: 0.4
+
+obstacle_detector:
+  ros__parameters:
+    camera_topic: '/camera/forward/image_raw'
+    camera_qos_reliable: true
+    detect_gates: true
+    use_clahe: true
+    publish_debug: true
+    processing_rate: 15.0
+    min_gate_area: 1500
+    gate_aspect_min: 0.3
+    gate_aspect_max: 3.0
+    gate_near_area: 25000
+    gate_cleared_frames: 15
+    gate_collision_area_ratio: 0.45
+    yellow_h_min: 18
+    yellow_h_max: 38
+    yellow_s_min: 80
+    yellow_v_min: 80
+    red1_h_min: 0
+    red1_h_max: 12
+    red2_h_min: 160
+    red2_h_max: 180
+    red_s_min: 80
+    red_v_min: 80

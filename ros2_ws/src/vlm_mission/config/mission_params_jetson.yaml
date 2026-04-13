@@ -1,0 +1,260 @@
+# VLM Air Mission - JETSON ORIN NANO Configuration
+# Based on mission_params_real.yaml with CPU/memory optimizations for ARM64.
+# Hardware: ZED Mini (VIO + Forward Camera) + Webcam (Downward) + MAVROS FCU
+#
+# Optimizations vs real config:
+#   - vision_detector: processing_rate limiter, skip_qr_detection (use qr_reader_node)
+#   - qr_reader: lower detection rate (5 Hz)
+#   - obstacle_detector: lower processing rate (10 Hz)
+#   - depth_avoidance: lower processing rate (8 Hz)
+#   - vio_bridge: lower publish rate (20 Hz)
+#   - All debug images disabled
+
+mission_manager:
+  ros__parameters:
+    use_mavros: true
+    mavros_namespace: "/mavros"
+    target_altitude: 1.5
+    land_xy_tolerance: 0.15
+    center_hold_seconds: 5.0
+    landed_altitude_threshold: 0.15
+    pre_landing_yaw_deg: 0.0
+    pre_landing_yaw_tolerance: 0.15
+    return_to_h_xy_tolerance: 0.5
+    landing_pad_x: 0.0
+    landing_pad_y: 0.0
+    landing_pad_z: 0.0
+    delivery_marker_t1_x: 0.0
+    delivery_marker_t1_y: 0.0
+    delivery_marker_t1_z: 0.0
+    tower_t2_x: 0.0
+    tower_t2_y: 0.0
+    tower_inspect_altitude: 1.7
+    tower_inspect_radius: 1.8
+    tower_inspect_duration: 45.0
+    tower_inspect_arc_degrees: 220.0
+    building_inspect_arc_degrees: 360.0
+    tower_approach_distance: 2.5
+    tower_approach_timeout: 15.0
+    building_t3_x: 0.0
+    building_t3_y: 0.0
+    building_inspect_altitude: 1.3
+    building_inspect_radius: 1.5
+    building_inspect_duration: 50.0
+    building_approach_distance: 2.5
+    building_approach_timeout: 15.0
+    delivery_hover_release: true
+    delivery_hover_altitude: 0.5
+    gripper_enabled: true
+    gripper_actuator_index: 1
+    gripper_open_value: 1.0
+    gripper_close_value: 0.0
+    gripper_open_wait_seconds: 2.5
+    gripper_confirm_seconds: 1.5
+    setpoint_frame_id: 'map'
+    orbit_max_position_error: 1.5
+    set_ekf_origin: true
+    ekf_origin_lat: 0.0
+    ekf_origin_lon: 0.0
+    ekf_origin_alt: 0.0
+    ekf_stabilization_seconds: 15.0
+    pose_timeout_seconds: 5.0
+    min_battery_voltage: 10.8                  # 3S LiPo (~20% restante, max=12.6V)
+    mission_flying_timeout: 300.0
+    rc_safety_enabled: true
+    rc_land_channel: 7
+    rc_rtl_channel: 8
+    rc_switch_pwm_threshold: 1500
+    attempts_enabled: false
+    max_attempts: 3
+
+navigation:
+  ros__parameters:
+    mavros_namespace: "/mavros"
+    enable_line_following: true
+    line_follow_speed: 0.35
+    turn_speed: 0.3
+    line_centering_gain: 0.08
+    line_offset_sign: -1
+    max_line_yaw_rate: 0.12
+    line_boost_when_off: 1.0
+    line_dead_zone: 0.02
+    line_slow_when_off: 0.35
+    line_slow_off_threshold: 0.10
+    line_lateral_gain: 0.7
+    line_offset_smoothing: 0.30
+    line_derivative_gain: 0.08
+    line_integral_gain: 0.04
+    line_angle_gain: 0.25
+    line_lookahead_gain: 0.3
+    forward_after_turn_seconds: 1.5
+    return_speed_factor: 0.50
+    return_turn_gain: 0.8
+    return_turn_max_rate: 0.6
+    return_forward_after_turn_seconds: 3.5
+    crossroad_center_tolerance: 0.08
+    crossroad_center_hold_sec: 0.5
+    crossroad_center_timeout: 3.0
+    off_path_return_seconds: 6.0
+    off_path_offset_threshold: 0.6
+    line_search_max_seconds: 30.0
+    t1_marker_center_tolerance: 0.08
+    center_t1_hold_seconds: 1.5
+    center_t1_line_offset_tolerance: 0.08
+    landing_pad_h_center_tolerance: 0.06
+    landing_pad_approach_distance: 1.5
+    max_distance_from_base: 25.0
+    min_nav_altitude: 0.8
+    target_altitude: 1.5
+    altitude_gain: 0.8
+    waypoint_save_interval_sec: 2.0
+    waypoint_reached_distance: 1.25
+    local_position_frame: 'enu'
+    pose_yaw_enu: true
+    cmd_vel_after_turn_frame: 'world_enu'
+    cmd_vel_ned_axes: false
+    arena_x_min: 0.0
+    arena_x_max: 0.0
+    arena_y_min: 0.0
+    arena_y_max: 0.0
+    landing_pad_x: 0.0
+    landing_pad_y: 0.0
+    landing_pad_z: 0.0
+    delivery_marker_t1_x: 0.0
+    delivery_marker_t1_y: 0.0
+    delivery_marker_t1_z: 0.0
+    # QR Fallback: navegacion por posicion cuando no hay codigos QR
+    qr_fallback_enabled: true               # Habilitar fallback por posicion (giro + deteccion de target)
+    tower_t2_x: 0.0                         # Posicion X de la torre T2 (ENU, m) — configurar antes de competencia
+    tower_t2_y: 0.0                         # Posicion Y de la torre T2 (ENU, m)
+    building_t3_x: 0.0                      # Posicion X del edificio T3 (ENU, m) — configurar antes de competencia
+    building_t3_y: 0.0                      # Posicion Y del edificio T3 (ENU, m)
+    qr_fallback_target_radius: 1.5          # Radio de proximidad para detectar target sin QR (m)
+    twist_linear_max: 1.0
+    twist_angular_max: 1.5
+    depth_avoidance_enabled: true
+    gate_fly_over_climb_speed: 0.35
+    gate_fly_over_extra_alt: 0.8
+    gate_fly_over_forward_speed: 0.25
+    gate_fly_over_pass_seconds: 5.0
+    gate_fly_over_descend_speed: 0.25
+    gate_fly_through_speed: 0.3
+    gate_fly_through_centering_gain: 0.35
+    gate_fly_through_opening_height: 0.9
+    gate_fly_through_target_alt: 0.45
+    gate_fly_through_safety_margin: 0.60
+    gate_fly_through_descend_speed: 0.35
+    gate_fly_through_pass_seconds: 5.0
+
+# VIO Bridge (ZED Mini odometry -> MAVROS vision_pose)
+real_vio_bridge:
+  ros__parameters:
+    mavros_namespace: "/mavros"
+    odometry_topic: '/zedm/zed_node/odom'
+    output_frame_id: 'odom'
+    odom_qos_reliable: false
+    max_publish_rate: 20.0                  # Jetson: 20 Hz (vs 30 Hz real) to reduce CPU
+    warmup_messages: 50
+
+vision_detector:
+  ros__parameters:
+    camera_topic: '/camera/down/image_raw'
+    camera_qos_reliable: false
+    pose_qos_reliable: false
+    use_adaptive_threshold: true
+    publish_debug_image: false              # Jetson: always off (saves copy + draw + publish)
+    processing_rate: 15.0                   # Jetson: limit to 15 Hz (vs every frame)
+    skip_qr_detection: true                 # Jetson: skip pyzbar (handled by qr_reader_node)
+    pose_topic: '/mavros/local_position/pose'
+    pose_yaw_enu: true
+    # Line detection
+    line_roi_top_fraction: 0.6
+    line_black_threshold: 80
+    line_blur_kernel: 5
+    line_morph_closing: 3
+    line_min_black_pixels: 30
+    line_street_min_mean_gray: 50
+    line_center_band_fraction: 0.65
+    line_max_width_px: 60
+    line_min_width_px: 3
+    line_nav_band_fraction: 0.60
+    line_max_row_density: 0.65
+    line_shadow_max_gray: 60
+    line_hls_l_min: 100
+    line_hls_s_max: 80
+    line_hls_connect_dashes: true
+    line_dash_close_h: 40
+    line_dash_close_w: 3
+    line_min_contrast: 40
+    line_detection_mode: 'dashed'
+    use_street_detection: true
+    street_white_threshold: 120
+    street_min_width_px: 10
+    street_max_width_px: 300
+    # T1 marker (red cross)
+    t1_marker_hue_min: 0
+    t1_marker_hue_max: 10
+    t1_marker_sat_min: 80
+    t1_marker_val_min: 80
+    t1_marker_min_area: 300
+    # Landing pad H (white H on blue)
+    landing_pad_h_white_min: 180
+    landing_pad_h_blue_hue_min: 95
+    landing_pad_h_blue_hue_max: 135
+    landing_pad_h_blue_sat_min: 40
+    landing_pad_h_min_area: 300
+    # QR detection zone
+    qr_below_zone_bottom_fraction: 0.70
+    qr_below_zone_center_width: 0.85
+
+qr_reader:
+  ros__parameters:
+    camera_topic: '/camera/down/image_raw'
+    front_camera_topic: '/zedm/zed_node/left/image_rect_color'
+    camera_qos_reliable: false
+    detection_rate: 5.0                     # Jetson: 5 Hz (vs 10 Hz real) — QRs don't change fast
+    publish_debug_image: false
+
+depth_avoidance_node:
+  ros__parameters:
+    depth_topic: '/zedm/zed_node/depth/depth_registered'
+    depth_qos_reliable: false
+    enabled: true
+    processing_rate: 8.0                    # Jetson: 8 Hz (vs 10 Hz real)
+    left_zone_frac: 0.33
+    right_zone_start_frac: 0.67
+    roi_top_frac: 0.15
+    roi_bottom_frac: 0.85
+    min_valid_depth: 0.3
+    max_valid_depth: 10.0
+    warn_distance: 2.5
+    critical_distance: 1.2
+    emergency_distance: 0.6
+    lateral_speed: 0.25
+    climb_speed: 0.25
+    slowdown_factor: 0.4
+
+obstacle_detector:
+  ros__parameters:
+    camera_topic: '/zedm/zed_node/left/image_rect_color'
+    camera_qos_reliable: false
+    detect_gates: true
+    use_clahe: true
+    publish_debug: false                    # Jetson: always off
+    min_gate_area: 1200
+    gate_aspect_min: 0.3
+    gate_aspect_max: 3.0
+    gate_near_area: 30000
+    gate_cleared_frames: 20
+    gate_collision_area_ratio: 0.45
+    processing_rate: 10.0                   # Jetson: 10 Hz (vs 15 Hz real)
+    yellow_h_min: 15
+    yellow_h_max: 40
+    yellow_s_min: 60
+    yellow_v_min: 60
+    red1_h_min: 0
+    red1_h_max: 15
+    red2_h_min: 155
+    red2_h_max: 180
+    red_s_min: 60
+    red_v_min: 60

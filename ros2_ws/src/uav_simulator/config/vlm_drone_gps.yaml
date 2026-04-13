@@ -1,0 +1,113 @@
+# VLM Air Drone Configuration - GPS Enabled
+# PX4 parameters for GPS-based outdoor/indoor flight with magnetometer.
+# Use with: python3 apply_params.py --config vlm_drone_gps.yaml
+#
+# Differences vs vlm_drone.yaml (vision-only):
+#   - GPS is the primary position/velocity source
+#   - Barometric altimeter is the primary height reference
+#   - Magnetometer enabled for heading fusion
+#   - GPS quality checks enabled
+#   - GPS required for arming
+#   - Vision (EV) can still be fused if available (dual source)
+#   - Appropriate failsafe actions for outdoor flight
+
+# ================================
+# POSITION ESTIMATION
+# ================================
+# Primary: GPS + Barometer + Magnetometer
+EKF2_HGT_REF: 0       # Barometric pressure (robust outdoors)
+EKF2_GPS_CTRL: 7       # Fuse GPS: lon/lat(1) + alt(2) + vel(4)
+EKF2_GPS_CHECK: 245    # Enable standard GPS quality checks
+EKF2_GPS_DELAY: 110.0  # GPS measurement delay (ms), typical for SITL
+EKF2_GPS_V_NOISE: 0.5  # GPS velocity noise (m/s)
+EKF2_GPS_P_NOISE: 0.5  # GPS position noise (m)
+EKF2_BARO_NOISE: 2.0   # Barometer noise (Pa), normal outdoor
+
+# Vision (External Vision) — available as secondary source
+# Set EKF2_EV_CTRL > 0 only if a VIO system is also running
+EKF2_EV_CTRL: 0        # Disable vision fusion by default (enable if VIO present)
+EKF2_EV_DELAY: 10.0    # Vision sensor delay (ms)
+EKF2_EVP_GATE: 5.0     # Vision position innovation gate (default)
+EKF2_EVV_GATE: 3.0     # Vision velocity innovation gate (default)
+
+# ================================
+# MAGNETOMETER / HEADING
+# ================================
+SYS_HAS_MAG: 1         # Magnetometer present
+EKF2_MAG_TYPE: 0       # Automatic (use mag for heading)
+EKF2_MAG_NOISE: 0.05   # Mag measurement noise (gauss)
+EKF2_MAG_DECL: 0.0     # Magnetic declination (auto from GPS if available)
+EKF2_DECL_TYPE: 7      # Use declination from: GPS(1) + WMM(2) + Fuse(4)
+
+# ================================
+# FLIGHT CONTROLLER
+# ================================
+# Position control — moderate gains for outdoor flight
+MPC_XY_P: 0.95
+MPC_Z_P: 1.0
+MPC_XY_VEL_P_ACC: 1.8
+MPC_Z_VEL_P_ACC: 4.0
+
+# Velocity limits — outdoor capable
+MPC_XY_VEL_MAX: 5.0    # Max horizontal velocity (m/s)
+MPC_Z_VEL_MAX_UP: 3.0  # Max ascent velocity (m/s)
+MPC_Z_VEL_MAX_DN: 1.5  # Max descent velocity (m/s)
+
+# Acceleration limits
+MPC_ACC_HOR: 5.0        # Max horizontal acceleration (m/s²)
+MPC_ACC_UP_MAX: 4.0     # Max ascent acceleration (m/s²)
+MPC_ACC_DOWN_MAX: 3.0   # Max descent acceleration (m/s²)
+
+# ================================
+# ALTITUDE & SAFETY
+# ================================
+MPC_ALT_MODE: 0         # Altitude setpoint mode
+MPC_LAND_ALT1: 10.0     # Start slow descend altitude (m)
+MPC_LAND_ALT2: 5.0      # Final landing descent altitude (m)
+MPC_LAND_SPEED: 0.7     # Landing descend rate (m/s)
+
+# Failsafe — appropriate for outdoor GPS flight
+NAV_RCL_ACT: 2          # RC loss: Return to launch (RTL)
+NAV_DLL_ACT: 0          # Data link loss: disabled (SITL)
+COM_RCL_EXCEPT: 4       # Ignore RC loss in offboard mode
+
+# Return to Launch settings
+RTL_RETURN_ALT: 15.0    # RTL climb altitude (m)
+RTL_DESCEND_ALT: 5.0    # RTL descend altitude before landing (m)
+RTL_LAND_DELAY: 0.0     # Land immediately upon arrival (s)
+
+# Geofence (disabled by default — enable per mission)
+GF_ACTION: 1            # Geofence action: Warning
+GF_MAX_HOR_DIST: 200.0  # Max horizontal distance from home (m)
+GF_MAX_VER_DIST: 50.0   # Max vertical distance (m)
+
+# ================================
+# SENSORS
+# ================================
+# Barometer
+EKF2_BARO_CTRL: 1       # Fuse barometer
+
+# ================================
+# MISSION & ARMING
+# ================================
+MIS_TAKEOFF_ALT: 2.5    # Default takeoff altitude (m)
+MIS_YAW_TMT: 10.0       # Yaw timeout (s)
+NAV_ACC_RAD: 2.0         # Waypoint acceptance radius (m)
+
+COM_ARM_WO_GPS: 0       # Require GPS for arming
+COM_ARM_MAG_STR: 1      # Enable mag strength check
+COM_ARM_MAG_ANG: 1      # Enable mag angle check
+COM_RC_IN_MODE: 1       # No RC required
+COM_PREARM_MODE: 0      # No pre-arm safety switch required
+COM_ARM_CHK_ESCS: 0     # Disable ESC checks (SITL)
+COM_ARM_IMU_ACC: 1.0    # Relax IMU Acc check
+COM_ARM_IMU_GYR: 0.5    # Relax IMU Gyr check
+COM_ARM_MIS_REQ: 0      # No mission required for arming
+COM_DISARM_PRFLT: 0.0   # Disable auto preflight disarming
+
+# ================================
+# GPS MODULE
+# ================================
+GPS_1_CONFIG: 201        # GPS on UART (default SITL)
+GPS_1_GNSS: 0            # All GNSS constellations
+GPS_1_PROTOCOL: 0        # Auto-detect protocol

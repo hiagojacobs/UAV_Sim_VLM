@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<!--
+  PETROBRAS Robotics Challenge - Phase 2 (Defect Detection)
+  5 sensor markers (3 red, 2 green) on the pipeline
+  Pipeline world endpoints: (-0.7,-4.7) to (2.7,4.7), 70° diagonal, yaw=1.222 rad
+-->
+<sdf version="1.9">
+  <world name="petrobras_phase2">
+
+    <include>
+      <uri>file://petrobras_arena.sdf</uri>
+    </include>
+
+    <!-- Sensor Z = pipe center (0.20) + pipe radius (0.15) = 0.35 -->
+
+    <!-- Red sensor 1 — 15% along pipeline → (-0.2, -3.3) -->
+    <model name="sensor_red_1">
+      <include><uri>model://sensor_marker</uri></include>
+      <pose>-0.2 -3.3 0.35 0 0 1.222</pose>
+    </model>
+
+    <!-- Green sensor 1 — 30% along pipeline → (0.3, -1.9) -->
+    <model name="sensor_green_1">
+      <include><uri>model://sensor_marker</uri></include>
+      <pose>0.3 -1.9 0.35 0 0 1.222</pose>
+      <link name="link"><visual name="marker"><material>
+        <ambient>0 1 0 1</ambient><diffuse>0 1 0 1</diffuse><emissive>0 0.3 0 1</emissive>
+      </material></visual></link>
+    </model>
+
+    <!-- Red sensor 2 — 50% along pipeline → (1.0, 0.0) -->
+    <model name="sensor_red_2">
+      <include><uri>model://sensor_marker</uri></include>
+      <pose>1.0 0.0 0.35 0 0 1.222</pose>
+    </model>
+
+    <!-- Red sensor 3 — 70% along pipeline → (1.7, 1.9) -->
+    <model name="sensor_red_3">
+      <include><uri>model://sensor_marker</uri></include>
+      <pose>1.7 1.9 0.35 0 0 1.222</pose>
+    </model>
+
+    <!-- Green sensor 2 — 85% along pipeline → (2.2, 3.3) -->
+    <model name="sensor_green_2">
+      <include><uri>model://sensor_marker</uri></include>
+      <pose>2.2 3.3 0.35 0 0 1.222</pose>
+      <link name="link"><visual name="marker"><material>
+        <ambient>0 1 0 1</ambient><diffuse>0 1 0 1</diffuse><emissive>0 0.3 0 1</emissive>
+      </material></visual></link>
+    </model>
+
+  </world>
+</sdf>

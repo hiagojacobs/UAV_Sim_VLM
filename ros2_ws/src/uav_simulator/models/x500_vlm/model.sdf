@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sdf version='1.9'>
+  <model name='x500_vlm'>
+    <include merge='true'>
+      <uri>x500</uri>
+    </include>
+    <!-- Cámara delantera (depth): OakD-Lite -->
+    <include merge='true'>
+      <uri>model://OakD-Lite</uri>
+      <pose>.12 .03 .242 0 0 0</pose>
+    </include>
+    <joint name="CameraJoint" type="fixed">
+      <parent>base_link</parent>
+      <child>camera_link</child>
+      <pose relative_to="base_link">.12 .03 .242 0 0 0</pose>
+    </joint>
+    <!-- Cámara inferior: centrada bajo la OakD-Lite (cámara frontal) -->
+    <link name="down_camera_link">
+      <pose relative_to="base_link">0.12 0.0 -0.03 0 1.5707 0</pose>
+      <inertial>
+        <pose>0.03 0.03 0.03 0 0 0</pose>
+        <mass>0.050</mass>
+        <inertia>
+          <ixx>0.00004</ixx>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyy>0.00004</iyy>
+          <iyz>0</iyz>
+          <izz>0.00004</izz>
+        </inertia>
+      </inertial>
+      <visual name="down_cam/housing">
+        <geometry>
+          <box>
+            <size>0.02 0.04 0.04</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.12 0.12 0.12 1</ambient>
+          <diffuse>0.18 0.18 0.18 1</diffuse>
+        </material>
+      </visual>
+      <visual name="down_cam/lens">
+        <pose>0.015 0 0 0 1.5707 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.008</radius>
+            <length>0.01</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>0.08 0.08 0.08 1</ambient>
+          <diffuse>0.12 0.12 0.12 1</diffuse>
+        </material>
+      </visual>
+      <visual name="down_cam/lens_glass">
+        <pose>0.014 0 0 0 0 0</pose>
+        <geometry>
+          <sphere>
+            <radius>0.0079</radius>
+          </sphere>
+        </geometry>
+        <material>
+          <ambient>0.4 0.4 0.5 0.95</ambient>
+          <diffuse>0.4 0.4 0.5 0.95</diffuse>
+          <specular>1 1 1 1</specular>
+          <emissive>0 0 0 1</emissive>
+        </material>
+      </visual>
+      <sensor name="camera_down" type="camera">
+        <gz_frame_id>down_camera_link</gz_frame_id>
+        <pose>0 0 0 0 0 0</pose>
+        <camera>
+          <horizontal_fov>1.74</horizontal_fov>
+          <image>
+            <width>1280</width>
+            <height>960</height>
+          </image>
+          <clip>
+            <near>0.1</near>
+            <far>3000</far>
+          </clip>
+        </camera>
+        <always_on>1</always_on>
+        <update_rate>30</update_rate>
+        <visualize>true</visualize>
+        <topic>/camera/down/image_raw</topic>
+      </sensor>
+    </link>
+    <joint name="DownCameraJoint" type="fixed">
+      <parent>base_link</parent>
+      <child>down_camera_link</child>
+    </joint>
+    <!-- Package visual attached to drone (removed visually when released via gz service) -->
+    <link name="package_link">
+      <pose relative_to="base_link">0 0 -0.025 0 0 0</pose>
+      <inertial>
+        <mass>0.08</mass>
+        <inertia>
+          <ixx>0.00005</ixx>
+          <iyy>0.00005</iyy>
+          <izz>0.00009</izz>
+        </inertia>
+      </inertial>
+      <visual name="hook">
+        <pose>0 0 0.005 0 0 0</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.006</radius>
+            <length>0.01</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>0.4 0.4 0.4 1</ambient>
+          <diffuse>0.5 0.5 0.5 1</diffuse>
+        </material>
+      </visual>
+      <visual name="box">
+        <pose>0 0 -0.015 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.08 0.03</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.55 0.35 0.15 1</ambient>
+          <diffuse>0.65 0.45 0.20 1</diffuse>
+        </material>
+      </visual>
+      <visual name="label_bg">
+        <pose>0 0 0.001 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.06 0.06 0.001</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>1 1 1 1</ambient>
+          <diffuse>1 1 1 1</diffuse>
+        </material>
+      </visual>
+      <visual name="label_cross_v">
+        <pose>0 0 0.0015 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.01 0.04 0.0005</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.9 0.0 0.0 1</ambient>
+          <diffuse>1.0 0.0 0.0 1</diffuse>
+        </material>
+      </visual>
+      <visual name="label_cross_h">
+        <pose>0 0 0.0015 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.04 0.01 0.0005</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.9 0.0 0.0 1</ambient>
+          <diffuse>1.0 0.0 0.0 1</diffuse>
+        </material>
+      </visual>
+    </link>
+    <joint name="package_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>package_link</child>
+    </joint>
+    <!-- Odometry from sim (for ros_gz_bridge -> /model/x500_vlm_0/odometry) -->
+    <plugin filename="gz-sim-odometry-publisher-system"
+        name="gz::sim::systems::OdometryPublisher">
+      <dimensions>3</dimensions>
+    </plugin>
+  </model>
+</sdf>

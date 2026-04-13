@@ -1,0 +1,259 @@
+# VLM Air Mission - SITL (Simulation) Configuration
+# All parameter names match declare_parameter() in each node.
+
+mission_manager:
+  ros__parameters:
+    use_mavros: true                        # Usa MAVROS para comunicarse con PX4
+    use_sim_time: true                     # Usar tiempo de simulacion
+    mavros_namespace: "/mavros"             # Namespace del nodo MAVROS
+    target_altitude: 0.9                    # Altitud de vuelo de crucero (m)
+    land_xy_tolerance: 0.2                  # Tolerancia XY para considerar aterrizado (m)
+    center_hold_seconds: 3.0               # Tiempo manteniendose centrado antes de confirmar posicion (s)
+    landed_altitude_threshold: 0.15         # Altitud debajo de la cual se considera aterrizado (m)
+    pre_landing_yaw_deg: 0.0               # Orientacion yaw deseada antes de aterrizar (grados)
+    pre_landing_yaw_tolerance: 0.15         # Tolerancia de yaw para iniciar aterrizaje (rad)
+    return_to_h_xy_tolerance: 0.5           # Tolerancia XY para considerar que llego al pad H (m)
+    landing_pad_x: -10.5                    # Posicion X del pad de aterrizaje H (ENU, m)
+    landing_pad_y: -6.0                     # Posicion Y del pad de aterrizaje H (ENU, m)
+    landing_pad_z: 0.0                      # Posicion Z del pad de aterrizaje H (ENU, m)
+    delivery_marker_t1_x: 6.0              # Posicion X del marcador de entrega T1 (ENU, m)
+    delivery_marker_t1_y: 10.5             # Posicion Y del marcador de entrega T1 (ENU, m)
+    delivery_marker_t1_z: 0.0              # Posicion Z del marcador de entrega T1 (ENU, m)
+    tower_t2_x: 9.0                         # Posicion X de la torre T2 para inspeccion (ENU, m)
+    tower_t2_y: 6.0                         # Posicion Y de la torre T2 para inspeccion (ENU, m)
+    tower_inspect_altitude: 1.7             # Altitud de orbita de inspeccion de la torre (m)
+    tower_inspect_radius: 1.8               # Radio de orbita de inspeccion de la torre (m)
+    tower_inspect_duration: 30.0            # Duracion de la orbita de inspeccion de la torre (s)
+    tower_inspect_arc_degrees: 220.0        # Arco de orbita (grados): 360=circulo completo, 180=medio circulo delantero
+    building_inspect_arc_degrees: 360.0     # Arco de orbita del building (grados)
+    tower_approach_distance: 1.75           # Distancia para considerar que llego a la torre (m)
+    tower_approach_timeout: 12.0            # Timeout para alcanzar la torre (s)
+    building_t3_x: 9.0                      # Posicion X del edificio T3 para inspeccion (ENU, m)
+    building_t3_y: -6.0                     # Posicion Y del edificio T3 para inspeccion (ENU, m)
+    building_inspect_altitude: 1.3          # Altitud de orbita de inspeccion del edificio (m)
+    building_inspect_radius: 1.5            # Radio de orbita de inspeccion del edificio (m)
+    building_inspect_duration: 45.0         # Duracion de la orbita de inspeccion del edificio (s)
+    building_approach_distance: 1.75        # Distancia para considerar que llego al edificio (m)
+    building_approach_timeout: 12.0         # Timeout para alcanzar el edificio (s)
+    # Delivery mode
+    delivery_hover_release: true            # Entrega paquete en hover (la caja cae en simulacion)
+    delivery_hover_altitude: 0.5            # Altitud de hover para entregar paquete (m)
+    # Gripper / package release
+    gripper_enabled: true                   # Habilitar gripper (en SITL activa el DetachableJoint de Gazebo)
+    gripper_actuator_index: 1               # Indice del actuador del gripper en PX4
+    gripper_open_value: 1.0                 # Valor PWM normalizado para abrir gripper
+    gripper_close_value: 0.0                # Valor PWM normalizado para cerrar gripper
+    gripper_open_wait_seconds: 2.0          # Tiempo de espera tras abrir gripper (s)
+    gripper_confirm_seconds: 1.0            # Tiempo para confirmar que el gripper solto la carga (s)
+    # Orbit safety
+    setpoint_frame_id: 'map'                # Frame de referencia para setpoints de orbita
+    orbit_max_position_error: 1.5           # Error de posicion maximo permitido durante orbita (m)
+    # EKF origin (SITL handles this automatically via px4-commander)
+    set_ekf_origin: false                   # Si true, envia origen EKF al arrancar (necesario sin GPS)
+    # Safety
+    ekf_stabilization_seconds: 12.0         # Tiempo de espera para que el EKF converja al inicio (s)
+    pose_timeout_seconds: 5.0               # Timeout de pose: si no hay pose por este tiempo, abortar (s)
+    min_battery_voltage: 0.0                # Voltaje minimo de bateria (0 = deshabilitado)
+    mission_flying_timeout: 300.0           # Timeout total de vuelo de la mision (s)
+    # RC safety switch (disabled in SITL — no RC transmitter)
+    rc_safety_enabled: false                # Habilitar switch RC de seguridad (LAND/RTL)
+    rc_land_channel: 7                      # Canal RC para activar LAND
+    rc_rtl_channel: 8                       # Canal RC para activar RTL
+    rc_switch_pwm_threshold: 1500           # Umbral PWM para considerar switch activado
+    # Attempt tracking (disabled = unlimited runs; enable for competition)
+    attempts_enabled: false                 # Si true, limita el numero de intentos de mision
+    max_attempts: 3                         # Numero maximo de intentos permitidos
+
+navigation:
+  ros__parameters:
+    mavros_namespace: "/mavros"             # Namespace del nodo MAVROS
+    enable_line_following: true             # Habilitar seguimiento de linea
+    line_follow_speed: 0.5                  # Velocidad de avance durante seguimiento de linea (m/s)
+    turn_speed: 0.5                         # Velocidad de avance durante giro en cruce (m/s)
+    line_centering_gain: 0.07               # Ganancia proporcional para centrado lateral por yaw (bajo: yaw solo para drift)
+    line_offset_sign: -1                    # Signo de correccion lateral (-1 o 1, depende de la camara)
+    max_line_yaw_rate: 0.10                 # Velocidad angular maxima de correccion yaw (rad/s)
+    line_boost_when_off: 1.0                # Multiplicador de velocidad cuando esta fuera del centro
+    line_dead_zone: 0.02                    # Zona muerta de offset: sin correccion si |offset| < este valor
+    line_slow_when_off: 0.5                 # Factor de reduccion de velocidad cuando offset > threshold
+    line_slow_off_threshold: 0.12           # Offset a partir del cual se reduce velocidad
+    line_lateral_gain: 0.85                 # Ganancia PID proporcional para correccion lateral (velocidad Y)
+    line_offset_smoothing: 0.35             # Factor EMA para suavizar el offset de linea (0-1, menor = mas suave)
+    line_derivative_gain: 0.04              # Ganancia PID derivativa para correccion lateral (amortiguamiento)
+    line_integral_gain: 0.05                # Ganancia PID integral para eliminar error de estado estacionario
+    line_angle_gain: 0.3                    # Ganancia de correccion basada en angulo de linea (anticipa curvas)
+    line_lookahead_gain: 0.3                # Ganancia de anticipacion lateral (lookahead)
+    forward_after_turn_seconds: 2.0         # Tiempo de avance recto despues de un giro en cruce (s)
+    return_speed_factor: 0.55                # Factor de velocidad durante retorno a base (0-1)
+    return_turn_gain: 1.0                    # Ganancia yaw para giros en crossroads de retorno
+    return_turn_max_rate: 0.8                # Velocidad angular maxima en giros de retorno (rad/s)
+    return_forward_after_turn_seconds: 3.0   # Tiempo de avance recto despues de giro en retorno (s)
+    crossroad_center_tolerance: 0.08        # Tolerancia de offset para considerar centrado en cruce
+    crossroad_center_hold_sec: 0.5          # Tiempo manteniendose centrado en cruce antes de girar (s)
+    crossroad_center_timeout: 3.0           # Timeout para centrarse en cruce antes de girar igual (s)
+    off_path_return_seconds: 5.0            # Tiempo fuera de linea antes de activar retorno (s)
+    off_path_offset_threshold: 0.6          # Offset minimo para considerar fuera de linea
+    line_search_max_seconds: 30.0           # Tiempo maximo buscando la linea antes de abortar (s)
+    t1_marker_center_tolerance: 0.10        # Tolerancia para centrarse sobre el marcador T1
+    center_t1_hold_seconds: 1.0             # Tiempo centrado sobre T1 antes de confirmar llegada (s)
+    center_t1_line_offset_tolerance: 0.08   # Tolerancia de offset de linea al centrar en T1
+    landing_pad_h_center_tolerance: 0.05    # Tolerancia para centrarse sobre el pad H
+    landing_pad_approach_distance: 1.5      # Distancia a la que se activa centrado visual sobre H (m)
+    max_distance_from_base: 35.0            # Distancia maxima permitida desde el punto de despegue (m)
+    min_nav_altitude: 0.8                   # Altitud minima segura durante navegacion (m)
+    target_altitude: 0.9                    # Altitud objetivo durante navegacion (m)
+    altitude_gain: 1.0                      # Ganancia del controlador de altitud
+    waypoint_save_interval_sec: 2.0         # Intervalo para guardar waypoints durante navegacion (s)
+    waypoint_reached_distance: 1.25         # Distancia para considerar waypoint alcanzado en retorno (m)
+    local_position_frame: 'enu'             # Frame de posicion local de MAVROS ('enu' o 'ned')
+    pose_yaw_enu: true                      # Si true, yaw de MAVROS es ENU (0=Este, pi/2=Norte)
+    cmd_vel_after_turn_frame: 'world_enu'   # Frame de velocidad post-giro ('world_enu' o 'body')
+    cmd_vel_ned_axes: false                 # Si true, ejes de cmd_vel son NED en vez de ENU
+    arena_x_min: -12.0                      # Limite X minimo de la arena (ENU, m)
+    arena_x_max: 12.0                       # Limite X maximo de la arena (ENU, m)
+    arena_y_min: -12.0                      # Limite Y minimo de la arena (ENU, m)
+    arena_y_max: 16.0                       # Limite Y maximo de la arena (ENU, m)
+    landing_pad_x: -10.5                    # Posicion X del pad H (ENU, m)
+    landing_pad_y: -6.0                     # Posicion Y del pad H (ENU, m)
+    landing_pad_z: 0.0                      # Posicion Z del pad H (ENU, m)
+    delivery_marker_t1_x: 6.0              # Posicion X del marcador T1 (ENU, m)
+    delivery_marker_t1_y: 10.5             # Posicion Y del marcador T1 (ENU, m)
+    delivery_marker_t1_z: 0.0              # Posicion Z del marcador T1 (ENU, m)
+    # QR Fallback: navegacion por posicion cuando no hay codigos QR
+    qr_fallback_enabled: true               # Habilitar fallback por posicion (giro + deteccion de target)
+    tower_t2_x: 9.0                         # Posicion X de la torre T2 (ENU, m)
+    tower_t2_y: 6.0                         # Posicion Y de la torre T2 (ENU, m)
+    building_t3_x: 9.0                      # Posicion X del edificio T3 (ENU, m)
+    building_t3_y: -6.0                     # Posicion Y del edificio T3 (ENU, m)
+    qr_fallback_target_radius: 1.5          # Radio de proximidad para detectar target sin QR (m)
+    twist_linear_max: 2.0                   # Velocidad lineal maxima del dron (m/s)
+    twist_angular_max: 2.0                  # Velocidad angular maxima del dron (rad/s)
+    depth_avoidance_enabled: true           # Habilitar evasion de obstaculos por profundidad
+    # Gate fly_over (gate rojo): subir por encima y pasar
+    gate_fly_over_climb_speed: 0.5          # Velocidad de ascenso al pasar gate rojo (m/s)
+    gate_fly_over_extra_alt: 0.8            # Altitud extra sobre la posicion actual para pasar gate rojo (m)
+    gate_fly_over_forward_speed: 0.4        # Velocidad de avance al pasar sobre gate rojo (m/s)
+    gate_fly_over_pass_seconds: 3.5         # Tiempo minimo de avance sobre gate rojo (s)
+    gate_fly_over_descend_speed: 0.3        # Velocidad de descenso al volver a altitud normal post-gate rojo (m/s)
+    # Gate fly_through (gate amarillo): descender y pasar por debajo del travesano
+    gate_fly_through_speed: 0.45            # Velocidad de avance al cruzar gate amarillo (m/s)
+    gate_fly_through_centering_gain: 0.4    # Ganancia de centrado lateral durante fly_through
+    gate_fly_through_opening_height: 0.9    # Altura del travesano del gate amarillo (m)
+    gate_fly_through_target_alt: 0.45       # Altitud objetivo al pasar por debajo del gate (m)
+    gate_fly_through_safety_margin: 0.60    # Margen de seguridad: descenso si alt > (opening - margen) (m)
+    gate_fly_through_descend_speed: 0.35    # Velocidad de descenso para pasar gate amarillo (m/s)
+    gate_fly_through_pass_seconds: 5.0      # Tiempo minimo de avance a baja altitud tras descenso (s)
+
+# VIO Bridge (Gazebo odometry -> MAVROS vision_pose)
+sim_vio_bridge:
+  ros__parameters:
+    mavros_namespace: "/mavros"             # Namespace del nodo MAVROS
+    odometry_topic: '/model/x500_vlm_0/odometry'  # Topic de odometria de Gazebo
+    output_frame_id: 'odom'                 # Frame ID de salida para vision_pose
+    odom_qos_reliable: true                 # Usar QoS RELIABLE para odometria
+    use_sim_time: true                     # Usar tiempo de simulacion
+    max_publish_rate: 50.0                  # Frecuencia maxima de publicacion (Hz)
+    warmup_messages: 10                     # Mensajes de warmup antes de iniciar publicacion
+
+vision_detector:
+  ros__parameters:
+    camera_topic: '/camera/down/image_raw'  # Topic de la camara inferior
+    camera_qos_reliable: true               # Usar QoS RELIABLE para camara
+    pose_qos_reliable: false                # Usar QoS BEST_EFFORT para pose (compatible con MAVROS)
+    use_sim_time: true                     # Usar tiempo de simulacion
+    use_adaptive_threshold: true            # Usar umbral adaptativo para deteccion de linea
+    publish_debug_image: true               # Publicar imagen de debug con anotaciones
+    pose_topic: '/mavros/local_position/pose'  # Topic de pose local del dron
+    pose_yaw_enu: false                     # Si true, yaw de pose es ENU
+    # Deteccion de linea negra
+    line_roi_top_fraction: 0.6              # Fraccion superior de la imagen usada como ROI (0-1)
+    line_black_threshold: 80                # Umbral de gris para detectar pixeles de linea negra
+    line_blur_kernel: 5                     # Tamano del kernel de blur previo (px)
+    line_morph_closing: 3                   # Tamano del kernel morfologico de closing (px)
+    line_dash_close_h: 40                   # Altura del kernel para conectar segmentos de linea punteada (px)
+    line_dash_close_w: 3                    # Ancho del kernel para conectar segmentos de linea punteada (px)
+    line_min_black_pixels: 30               # Pixeles negros minimos para considerar que hay linea
+    line_street_min_mean_gray: 50           # Gris medio minimo de la calle para validar linea
+    line_center_band_fraction: 0.65         # Fraccion central de la imagen para buscar linea (0-1)
+    line_max_width_px: 80                   # Ancho maximo de linea valida (px)
+    line_min_width_px: 3                    # Ancho minimo de linea valida (px)
+    line_nav_band_fraction: 0.60            # Fraccion de la imagen usada para calcular offset de navegacion
+    line_max_row_density: 0.65              # Densidad maxima de pixeles negros por fila (filtro de sombras)
+    line_shadow_max_gray: 60                # Gris maximo para considerar sombra (filtro)
+    line_min_contrast: 40                   # Contraste minimo linea-calle para validar deteccion
+    line_hls_l_min: 100                     # Lightness minima en HLS para filtrar calle clara
+    line_hls_s_max: 80                      # Saturacion maxima en HLS para filtrar calle neutra
+    line_hls_connect_dashes: true           # Conectar segmentos de linea punteada usando HLS
+    line_detection_mode: 'dashed'           # Modo de deteccion de linea (dashed/solid)
+    use_street_detection: true              # Habilitar deteccion de bordes de calle
+    street_white_threshold: 120             # Umbral de gris para detectar calle blanca/clara
+    street_min_width_px: 10                 # Ancho minimo de calle detectada (px)
+    street_max_width_px: 300                # Ancho maximo de calle detectada (px)
+    # Deteccion de marcador T1 (cruz roja)
+    t1_marker_hue_min: 0                    # Hue minimo HSV para detectar rojo del marcador T1
+    t1_marker_hue_max: 10                   # Hue maximo HSV para detectar rojo del marcador T1
+    t1_marker_sat_min: 100                  # Saturacion minima HSV para marcador T1
+    t1_marker_val_min: 100                  # Value minimo HSV para marcador T1
+    t1_marker_min_area: 500                 # Area minima de contorno para validar marcador T1 (px^2)
+    # Deteccion de pad de aterrizaje H (H blanca sobre fondo azul)
+    landing_pad_h_white_min: 200            # Gris minimo para detectar la H blanca
+    landing_pad_h_blue_hue_min: 100         # Hue minimo HSV para detectar fondo azul del pad
+    landing_pad_h_blue_hue_max: 130         # Hue maximo HSV para detectar fondo azul del pad
+    landing_pad_h_blue_sat_min: 50          # Saturacion minima HSV para fondo azul del pad
+    landing_pad_h_min_area: 500             # Area minima de contorno para validar pad H (px^2)
+    # Zona de deteccion de QR (parte inferior de la imagen)
+    qr_below_zone_bottom_fraction: 0.60     # Fraccion inferior de la imagen para buscar QR
+    qr_below_zone_center_width: 0.85        # Ancho central de la zona de busqueda de QR (0-1)
+
+qr_reader:
+  ros__parameters:
+    camera_topic: '/camera/down/image_raw'          # Topic de camara inferior para QR
+    front_camera_topic: '/camera/forward/image_raw'  # Topic de camara frontal para QR
+    camera_qos_reliable: true               # Usar QoS RELIABLE para camara
+    detection_rate: 10.0                    # Frecuencia de deteccion de QR (Hz)
+
+depth_avoidance_node:
+  ros__parameters:
+    depth_topic: '/camera/depth/image_raw'  # Topic de camara de profundidad
+    depth_qos_reliable: true                # Usar QoS RELIABLE para depth
+    enabled: true                           # Habilitar nodo de evasion por profundidad
+    processing_rate: 10.0                   # Frecuencia de procesamiento de depth (Hz)
+    left_zone_frac: 0.33                    # Fraccion de la imagen para zona izquierda (0-1)
+    right_zone_start_frac: 0.67             # Inicio de la zona derecha como fraccion de la imagen
+    roi_top_frac: 0.15                      # Fraccion superior del ROI de profundidad
+    roi_bottom_frac: 0.85                   # Fraccion inferior del ROI de profundidad
+    min_valid_depth: 0.3                    # Profundidad minima valida del sensor (m)
+    max_valid_depth: 15.0                   # Profundidad maxima valida del sensor (m)
+    warn_distance: 3.0                      # Distancia a la que se genera advertencia (m)
+    critical_distance: 1.5                  # Distancia critica: reduce velocidad (m)
+    emergency_distance: 0.8                 # Distancia de emergencia: evasion lateral o ascenso (m)
+    lateral_speed: 0.3                      # Velocidad lateral de evasion (m/s)
+    climb_speed: 0.3                        # Velocidad de ascenso de evasion (m/s)
+    slowdown_factor: 0.5                    # Factor de reduccion de velocidad en zona critica (0-1)
+
+obstacle_detector:
+  ros__parameters:
+    camera_topic: '/camera/forward/image_raw'  # Topic de camara frontal para detectar gates
+    camera_qos_reliable: true               # Usar QoS RELIABLE para camara
+    detect_gates: true                      # Habilitar deteccion de gates
+    use_clahe: true                         # Usar CLAHE para mejorar contraste de imagen
+    publish_debug: true                     # Publicar imagen de debug con gates anotados
+    processing_rate: 15.0                   # Frecuencia de procesamiento de imagen (Hz)
+    min_gate_area: 800                      # Area minima de contorno para considerar un gate (px^2)
+    gate_aspect_min: 0.3                    # Aspect ratio minimo del bounding box del gate
+    gate_aspect_max: 4.0                    # Aspect ratio maximo del bounding box del gate
+    gate_near_area: 30000                   # Area a partir de la cual el gate se considera 'passing' (px^2)
+    gate_cleared_frames: 15                 # Frames sin deteccion para considerar gate despejado
+    gate_collision_area_ratio: 0.45         # Ratio area_gate/area_imagen para detectar colision
+    # Rango HSV para detectar gates amarillos
+    yellow_h_min: 15                        # Hue minimo para amarillo
+    yellow_h_max: 45                        # Hue maximo para amarillo
+    yellow_s_min: 50                        # Saturacion minima para amarillo
+    yellow_v_min: 50                        # Value minimo para amarillo
+    # Rango HSV para detectar gates rojos (dos rangos por wrap-around del hue)
+    red1_h_min: 0                           # Hue minimo rango 1 para rojo
+    red1_h_max: 15                          # Hue maximo rango 1 para rojo
+    red2_h_min: 155                         # Hue minimo rango 2 para rojo
+    red2_h_max: 180                         # Hue maximo rango 2 para rojo
+    red_s_min: 50                           # Saturacion minima para rojo
+    red_v_min: 50                           # Value minimo para rojo

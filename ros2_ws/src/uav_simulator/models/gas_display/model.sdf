@@ -1,0 +1,80 @@
+<?xml version="1.0"?>
+<sdf version="1.9">
+  <model name="gas_display">
+    <static>true</static>
+    <link name="link">
+      
+      <!-- 11cm x 11cm display label -->
+      <visual name="display_base">
+        <pose>0 0 0.001 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.11 0.11 0.002</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.9 0.9 0.9 1</ambient>
+          <diffuse>1 1 1 1</diffuse>
+        </material>
+      </visual>
+
+      <!-- Upper value box (Gas percentage) -->
+      <visual name="value_gas">
+        <pose>0 0.03 0.0025 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.04 0.001</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0 0 0 1</ambient>
+          <diffuse>0 0 0 1</diffuse>
+        </material>
+      </visual>
+
+      <!-- Lower value box (Zero adjustment) -->
+      <visual name="value_zero">
+        <pose>0 -0.03 0.0025 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.08 0.04 0.001</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0 0 0 1</ambient>
+          <diffuse>0 0 0 1</diffuse>
+        </material>
+      </visual>
+
+      <!-- Small decorative elements to mimic digital display -->
+      <visual name="decimal_top">
+        <pose>0.025 0.03 0.003 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.003 0.003 0.001</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0 1 0 1</ambient>
+          <diffuse>0 1 0 1</diffuse>
+          <emissive>0 0.5 0 1</emissive>
+        </material>
+      </visual>
+
+      <visual name="decimal_bottom">
+        <pose>0.025 -0.03 0.003 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.003 0.003 0.001</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0 1 0 1</ambient>
+          <diffuse>0 1 0 1</diffuse>
+          <emissive>0 0.5 0 1</emissive>
+        </material>
+      </visual>
+      
+    </link>
+  </model>
+</sdf>

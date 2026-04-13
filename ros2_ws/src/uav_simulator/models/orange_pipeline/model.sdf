@@ -1,0 +1,83 @@
+<?xml version="1.0"?>
+<!--
+  Petrobras DRP - Orange Pipeline (Oleoduto)
+  300mm diameter PVC pipe painted orange, 10m length
+  Crosses arena diagonally (per Figure 3), passing between GB2 and GB3
+  Angle: 70° from horizontal → yaw = 1.2217 rad
+  Direction unit: (cos70°, sin70°) = (0.342, 0.940)
+  Model-local endpoints: (-1.71, -4.70) to (1.71, 4.70)
+  World endpoints (model placed at X=1): (-0.71, -4.70) to (2.71, 4.70)
+-->
+<sdf version="1.9">
+  <model name="orange_pipeline">
+    <static>true</static>
+    <link name="link">
+
+      <!-- Main pipeline - 300mm diameter, 10m long -->
+      <visual name="pipe_main">
+        <pose>0 0 0.20 0 1.5708 1.2217</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.15</radius>
+            <length>10.0</length>
+          </cylinder>
+        </geometry>
+        <material>
+          <ambient>1.0 0.5 0.0 1</ambient>
+          <diffuse>1.0 0.55 0.05 1</diffuse>
+          <specular>0.3 0.15 0.0 1</specular>
+        </material>
+      </visual>
+
+      <collision name="pipe_collision">
+        <pose>0 0 0.20 0 1.5708 1.2217</pose>
+        <geometry>
+          <cylinder>
+            <radius>0.15</radius>
+            <length>10.0</length>
+          </cylinder>
+        </geometry>
+      </collision>
+
+      <!-- Support structures along the pipeline -->
+      <!-- Direction unit vector: (0.342, 0.940) -->
+
+      <!-- Support 1 — 15% from bottom end → (-1.2, -3.3) -->
+      <visual name="support1_base">
+        <pose>-1.2 -3.3 0.025 0 0 0</pose>
+        <geometry><box><size>0.3 0.3 0.05</size></box></geometry>
+        <material><ambient>0.3 0.3 0.3 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material>
+      </visual>
+      <visual name="support1_post">
+        <pose>-1.2 -3.3 0.075 0 0 0</pose>
+        <geometry><cylinder><radius>0.04</radius><length>0.10</length></cylinder></geometry>
+        <material><ambient>0.3 0.3 0.3 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material>
+      </visual>
+
+      <!-- Support 2 — center (0, 0) -->
+      <visual name="support2_base">
+        <pose>0 0 0.025 0 0 0</pose>
+        <geometry><box><size>0.3 0.3 0.05</size></box></geometry>
+        <material><ambient>0.3 0.3 0.3 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material>
+      </visual>
+      <visual name="support2_post">
+        <pose>0 0 0.075 0 0 0</pose>
+        <geometry><cylinder><radius>0.04</radius><length>0.10</length></cylinder></geometry>
+        <material><ambient>0.3 0.3 0.3 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material>
+      </visual>
+
+      <!-- Support 3 — 85% from bottom end → (1.2, 3.3) -->
+      <visual name="support3_base">
+        <pose>1.2 3.3 0.025 0 0 0</pose>
+        <geometry><box><size>0.3 0.3 0.05</size></box></geometry>
+        <material><ambient>0.3 0.3 0.3 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material>
+      </visual>
+      <visual name="support3_post">
+        <pose>1.2 3.3 0.075 0 0 0</pose>
+        <geometry><cylinder><radius>0.04</radius><length>0.10</length></cylinder></geometry>
+        <material><ambient>0.3 0.3 0.3 1</ambient><diffuse>0.4 0.4 0.4 1</diffuse></material>
+      </visual>
+
+    </link>
+  </model>
+</sdf>

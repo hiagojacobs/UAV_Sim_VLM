@@ -1,0 +1,144 @@
+# ──────────────────────────────────────────────────────────────────────
+# VLM Autonomous Race - SITL (Gazebo) Configuration
+# World: vlm_autonomous_race  (5 magenta gates, ~42 m loop)
+# ──────────────────────────────────────────────────────────────────────
+
+race_manager:
+  ros__parameters:
+    use_mavros: true
+    mavros_namespace: "/mavros"
+    target_altitude: 1.0
+    race_speed: 0.5
+    setpoint_frame_id: 'map'
+    auto_start: true
+    ekf_stabilization_seconds: 12.0
+    pose_timeout_seconds: 5.0
+    takeoff_reached_threshold: 0.15
+    landed_altitude_threshold: 0.15
+
+    # Line-following PD controller
+    line_lateral_gain: 1.8
+    line_derivative_gain: 0.5
+    line_centering_gain: 0.25
+    line_angle_gain: 0.8
+    max_line_yaw_rate: 0.50
+    line_offset_smoothing: 0.62
+    line_dead_zone: 0.012
+    line_slow_when_off: 0.5
+    line_offset_sign: -1
+    line_lost_hover_timeout: 2.0
+
+    # Gate centering (steer toward gate opening when approaching)
+    gate_centering_gain: 0.8
+    gate_centering_min_area: 800
+    gate_centering_yaw_gain: 0.4
+
+    # Race structure
+    total_gates: 5
+    total_laps: 1
+    # Horizontal gate altitudes (marker-triggered, no hardcoded gate index)
+    hgate_under_altitude: 0.75
+    hgate_over_altitude: 1.5
+    hgate_clearing_time: 3.0
+    hgate_clearing_speed: 0.3
+    # Fallback mode if marker angle is ambiguous
+    horizontal_gate_mode: 'bottom_entry'
+
+    # Landing (two-phase: center then descend)
+    landing_descent_step: 0.05
+    landing_pad_centering_gain: 0.008
+    landing_pad_pixel_tolerance: 15
+    min_landing_altitude: 0.15
+    landing_center_threshold: 0.12
+
+    # Return-to-pad fallback
+    return_waypoint_timeout: 8.0
+    path_record_interval: 1.0
+    line_lost_return_timeout: 15.0
+
+    # Ka coefficient: 'onboard' = 1.5, 'offboard' = 1.0
+    autonomy_mode: 'onboard'
+
+    # Safety (relaxed for simulation)
+    min_battery_voltage: 0.0
+    rc_safety_enabled: false
+    rc_land_channel: 7
+    rc_rtl_channel: 8
+    rc_switch_pwm_threshold: 1500
+    twist_linear_max: 2.0
+    twist_angular_max: 2.0
+
+gate_detector:
+  ros__parameters:
+    camera_topic: '/camera/forward/image_raw'
+    camera_qos_reliable: true
+    publish_debug_image: true
+    detection_rate: 15.0
+
+    # Magenta HSV range (OpenCV: H 0-180, S 0-255, V 0-255)
+    magenta_hue_min: 140
+    magenta_hue_max: 170
+    magenta_sat_min: 60
+    magenta_val_min: 60
+
+    # Gate area thresholds (px^2 in 640x480 image)
+    # Adjusted for VLM-spec gates (1.0m frame vs previous 1.46m)
+    min_gate_area: 400
+    gate_approach_area: 2500
+    gate_near_area: 10000
+    gate_pass_min_peak_area: 4000
+    gate_pass_cooldown: 2.0
+
+# vision_detector is launched from vlm_mission package
+# with these parameter overrides for the race ground surface
+vision_detector:
+  ros__parameters:
+    camera_topic: '/camera/down/image_raw'
+    camera_qos_reliable: true
+    pose_qos_reliable: true
+    use_adaptive_threshold: false
+    publish_debug_image: true
+    pose_topic: '/mavros/local_position/pose'
+    pose_yaw_enu: false
+
+    # Solid-line detector v2: contour-based with shape filtering.
+    # Rejects drone shadow by aspect ratio (shadow is compact, line
+    # is elongated).  Guide line = 5 cm ≈ 16 px at 1 m altitude.
+    line_detection_mode: 'solid'
+    line_roi_top_fraction: 0.55
+    line_black_threshold: 120
+    line_blur_kernel: 5
+    line_center_band_fraction: 0.80
+    line_max_width_px: 60
+    use_street_detection: false
+
+    # Contour geometry thresholds
+    solid_line_dilate_px: 3
+    solid_line_min_area: 200.0
+    solid_line_min_thinness: 4.5
+    solid_line_max_width_px: 80
+    solid_line_persist_sec: 1.5
+
+    # T1 marker detection not needed for race, but kept for compatibility
+    t1_marker_hue_min: 0
+    t1_marker_hue_max: 10
+    t1_marker_sat_min: 100
+    t1_marker_val_min: 100
+    t1_marker_min_area: 500
+
+    # Direction marker detection (green arrow near gates)
+    direction_marker_hue_min: 35
+    direction_marker_hue_max: 85
+    direction_marker_sat_min: 80
+    direction_marker_val_min: 80
+    direction_marker_min_area: 200
+
+    # Landing pad H detection (same blue-H pad as indoor)
+    landing_pad_h_white_min: 200
+    landing_pad_h_blue_hue_min: 100
+    landing_pad_h_blue_hue_max: 130
+    landing_pad_h_blue_sat_min: 50
+    landing_pad_h_min_area: 300
+
+    qr_below_zone_bottom_fraction: 0.60
+    qr_below_zone_center_width: 0.85

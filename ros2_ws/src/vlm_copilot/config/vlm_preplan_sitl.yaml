@@ -1,0 +1,36 @@
+# vlm_copilot — Pre-planner SITL Configuration
+# VLM-based 360° arena scan → structured race plan.
+# The drone takes off, rotates while the VLM inspects each heading,
+# then synthesises a RacePlan and lands.
+
+vlm_preplanner_node:
+  ros__parameters:
+    # ---- MAVROS ----
+    mavros_namespace: "/mavros"
+    setpoint_frame_id: "map"
+    auto_start: true
+
+    # ---- Flight ----
+    scan_altitude: 2.5               # metres AGL — high enough to see the whole arena
+    ekf_stabilization_seconds: 12.0  # wait after position valid before arming
+    pose_timeout_seconds: 5.0
+    landed_altitude_threshold: 0.15
+
+    # ---- Scan parameters ----
+    scan_steps: 8                    # number of rotation stops (360° / 8 = 45° per step)
+    scan_yaw_tolerance_deg: 6.0      # acceptable alignment error before calling VLM
+    scan_yaw_timeout_sec: 8.0        # max seconds per rotation step before proceeding
+
+    # ---- VLM (Ollama) ----
+    vlm_model: "llama3.2-vision:11b"
+    ollama_url: "http://localhost:11434"
+    vlm_timeout_sec: 45.0            # longer than mission node (VLM may be cold)
+    vlm_image_quality: 75
+    vlm_image_max_width: 640
+
+    # ---- Camera ----
+    camera_topic: "/camera/forward/image_raw"
+
+    # ---- Output ----
+    plan_hold_sec: 15.0              # seconds in PLAN_READY before returning home
+    save_plan_path: "/tmp/vlm_race_plan.json"

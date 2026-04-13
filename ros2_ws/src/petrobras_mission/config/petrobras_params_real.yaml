@@ -1,0 +1,187 @@
+# Petrobras Robotics Challenge - REAL DRONE Configuration
+# Hardware: ZED Mini (VIO + Forward Camera) + Webcam (Downward) + MAVROS FCU
+#
+# Arena positions must be measured/calibrated before the competition.
+# Base positions below are defaults from the arena spec; update with
+# actual measured positions on competition day.
+
+petrobras_manager:
+  ros__parameters:
+    use_mavros: true
+    mavros_namespace: "/mavros"
+    active_phase: 1
+    auto_start: false
+    max_attempts: 3
+    phase_timeout: 600.0
+    target_altitude: 1.8
+    land_altitude_threshold: 0.15
+    ekf_stabilization_seconds: 15.0
+    pose_timeout_seconds: 3.0
+    # Arena positions (measure and update on competition day)
+    coastal_base_x: 0.0
+    coastal_base_y: 0.0
+    coastal_base_z: 0.0
+    suspended_platform_1_x: 0.0
+    suspended_platform_1_y: 0.0
+    suspended_platform_1_z: 1.27
+    suspended_platform_2_x: 0.0
+    suspended_platform_2_y: 0.0
+    suspended_platform_2_z: 1.27
+    ground_base_1_x: 0.0
+    ground_base_1_y: 0.0
+    ground_base_1_z: 0.0
+    ground_base_2_x: 0.0
+    ground_base_2_y: 0.0
+    ground_base_2_z: 0.0
+    ground_base_3_x: 0.0
+    ground_base_3_y: 0.0
+    ground_base_3_z: 0.0
+    # Pipeline (measure on competition day)
+    pipeline_start_x: 0.0
+    pipeline_start_y: 0.0
+    pipeline_end_x: 0.0
+    pipeline_end_y: 0.0
+    pipeline_altitude: 0.65
+    # Phase 3
+    gas_min_conformity: 45
+    gas_max_conformity: 55
+    zero_min_conformity: -5
+    zero_max_conformity: 5
+    gas_read_timeout: 30.0
+    zero_wait_min: 30.0
+    zero_wait_max: 60.0
+    zero_read_timeout: 90.0
+    signal_duration: 10.0
+    # Gripper enabled for real drone
+    gripper_enabled: true
+    gripper_actuator_index: 1
+    gripper_open_value: 1.0
+    gripper_close_value: 0.0
+    # Safety
+    min_battery_voltage: 14.0
+    rc_safety_enabled: true
+    setpoint_frame_id: 'map'
+    pose_qos_reliable: false
+    # In the real competition, base positions are unknown — must map first
+    use_mapping: true
+    map_file_path: "~/petrobras_logs/base_map.json"
+
+base_mapper:
+  ros__parameters:
+    camera_hfov_rad: 1.3962
+    camera_axis_flip_u: false
+    camera_axis_flip_v: true
+    merge_radius: 0.8
+    min_detections_to_confirm: 10
+    expected_base_count: 5
+    mapping_timeout: 240.0
+    search_altitude: 2.5
+    search_lane_spacing: 2.0
+    arena_x_min: -3.5
+    arena_x_max: 3.5
+    arena_y_min: -3.5
+    arena_y_max: 3.5
+    coastal_base_x: 0.0
+    coastal_base_y: 0.0
+    map_file_path: "~/petrobras_logs/base_map.json"
+    mavros_namespace: "/mavros"
+    pose_qos_reliable: false
+
+petrobras_nav:
+  ros__parameters:
+    mavros_namespace: "/mavros"
+    cruise_altitude: 1.8
+    landing_descent_speed: 0.12
+    takeoff_climb_speed: 0.3
+    position_tolerance_xy: 0.3
+    position_tolerance_z: 0.2
+    landing_tolerance: 0.12
+    landed_altitude_threshold: 0.12
+    # Conservative speeds for real drone
+    max_horizontal_speed: 0.35
+    max_vertical_speed: 0.2
+    position_p_gain: 0.5
+    position_d_gain: 0.15
+    altitude_p_gain: 0.6
+    yaw_p_gain: 0.8
+    pipeline_follow_speed: 0.15
+    pipeline_lateral_gain: 0.8
+    pipeline_altitude: 0.65
+    # Pipeline endpoints (measure on competition day)
+    pipeline_start_x: 0.0
+    pipeline_start_y: 0.0
+    pipeline_end_x: 0.0
+    pipeline_end_y: 0.0
+    hover_position_hold_gain: 0.4
+    local_position_frame: 'enu'
+    pose_yaw_enu: true
+    pose_qos_reliable: false
+    heartbeat_rate: 20.0
+    # Safer velocity limits for real hardware
+    twist_linear_max: 0.8
+    twist_angular_max: 1.0
+
+arena_vision:
+  ros__parameters:
+    camera_topic: '/camera/down/image_raw'
+    forward_camera_topic: '/zedm/zed_node/left/image_rect_color'
+    # BEST_EFFORT for real cameras
+    camera_qos_reliable: false
+    # Disable debug image to save CPU
+    publish_debug_image: false
+    # Lower detection rate to save CPU on real hardware
+    detection_rate: 8.0
+    # Wider HSV ranges for real-world lighting
+    yellow_h_min: 15
+    yellow_h_max: 45
+    yellow_s_min: 60
+    yellow_v_min: 60
+    base_min_area: 200
+    # Blue circle (landing target background) - wider for real lighting
+    blue_h_min: 85
+    blue_h_max: 135
+    blue_s_min: 40
+    blue_v_min: 40
+    blue_min_area: 100
+    blue_circularity_min: 0.40
+    cross_yellow_ratio_min: 0.03
+    cross_yellow_ratio_max: 0.50
+    orange_h_min: 3
+    orange_h_max: 28
+    orange_s_min: 100
+    orange_v_min: 80
+    pipeline_min_area: 300
+    sensor_min_area: 150
+    sensor_max_area: 8000
+    red_h_min: 0
+    red_h_max: 12
+    red_h_min2: 165
+    red_h_max2: 180
+    red_s_min: 60
+    red_v_min: 60
+    green_h_min: 30
+    green_h_max: 90
+    green_s_min: 50
+    green_v_min: 50
+    base_surface_gray_min: 120
+    base_surface_gray_max: 230
+
+display_reader:
+  ros__parameters:
+    camera_topic: '/camera/down/image_raw'
+    camera_qos_reliable: false
+    display_min_area: 300
+    digit_threshold: 120
+    publish_debug_image: false
+    detection_rate: 8.0
+
+package_handler:
+  ros__parameters:
+    camera_topic: '/camera/down/image_raw'
+    camera_qos_reliable: false
+    cube_min_area: 300
+    cube_max_area: 10000
+    cube_black_threshold: 70
+    gripper_enabled: true
+    publish_debug_image: false
+    detection_rate: 8.0

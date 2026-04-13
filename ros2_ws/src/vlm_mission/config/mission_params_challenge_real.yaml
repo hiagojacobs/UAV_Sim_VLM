@@ -1,0 +1,137 @@
+# VLM Challenge Mode - REAL DRONE Configuration
+# Challenge 1: Cone impact on yellow arc
+# Challenge 2: Landing on moving pad/delivery marker
+#
+# Hardware: ZED Mini (VIO + Forward Camera) + Webcam (Downward) + MAVROS FCU
+
+challenge_node:
+  ros__parameters:
+    use_mavros: true
+    mavros_namespace: "/mavros"
+    challenge_id: 1
+    target_altitude: 1.5
+    setpoint_frame_id: 'map'
+    auto_start: false
+    # Takeoff / safety
+    ekf_stabilization_seconds: 15.0
+    set_ekf_origin: true
+    ekf_origin_lat: 0.0
+    ekf_origin_lon: 0.0
+    ekf_origin_alt: 0.0
+    pose_timeout_seconds: 3.0
+    min_battery_voltage: 14.0
+    landed_altitude_threshold: 0.15
+    rc_safety_enabled: true
+    rc_land_channel: 7
+    rc_rtl_channel: 8
+    rc_switch_pwm_threshold: 1500
+    # Position control (shared by both challenges)
+    kp_position: 0.5
+    max_step: 0.25
+    position_tolerance: 0.08
+    # --- Challenge 1: Cone impact ---
+    cone_wait_timeout: 60.0
+    post_takeoff_hold_seconds: 15.0
+    cone_stable_readings: 7
+    impact_altitude_offset: 0.0
+    max_approach_altitude: 1.50
+    impact_forward_speed: 0.4
+    retreat_distance: 1.0
+    retreat_hold_seconds: 3.0
+    anti_divergence_max: 5
+    cone_lost_timeout: 5.0
+    approach_timeout: 45.0
+    camera_fov_horizontal: 1.047
+    bearing_timeout: 1.0
+    cone_follow_readings: 2
+    cone_approach_x_only: false
+    retreat_back_x: 1.0
+    cone_max_target_jump: 0.5
+    cone_max_jump_reject: 1.5
+    # --- Challenge 2: Moving landing pad ---
+    delivery_marker_search_timeout: 90.0
+    # Forward approach: drone flies to approach_x and hovers waiting for down camera.
+    # ⚠ Adjust delivery_marker_approach_x to the real arena distance (home=0,0; marker base_x ahead).
+    delivery_marker_approach_speed: 0.5   # m/s — conservative for real drone
+    delivery_marker_approach_x: 2.0       # world X of marker hover point (m); measure from launch pad
+    delivery_marker_approach_margin: 0.5  # m — drone holds at approach_x within this radius
+    switch_to_visual_distance: 1.0
+    # Pixel-based centering (down camera)
+    # ⚠ pixel_center_x/y must match real down camera resolution:
+    #   640x480  → 320 / 240   (default)
+    #   1280x720 → 640 / 360
+    kp_pixel: 0.003
+    pixel_center_x: 320
+    pixel_center_y: 240
+    pixel_tolerance: 60                   # px — error budget to start fast descent
+    descent_step: 0.12                    # m per cycle (1.2 m/s at 10Hz) — land before marker moves
+    min_landing_altitude: 0.15
+    delivery_marker_lost_timeout: 3.0
+    descent_pause_error_px: 300   # pause descent if pixel error > this (real cam 640x480: half-width=320)
+
+cone_detector:
+  ros__parameters:
+    camera_topic: '/zedm/zed_node/left/image_rect_color'
+    pointcloud_topic: '/zedm/zed_node/point_cloud/cloud_registered'
+    camera_qos_reliable: false
+    publish_debug_image: false
+    detection_rate: 10.0
+    # HSV range for orange traffic cone (wider for real lighting)
+    cone_hue_min: 3
+    cone_hue_max: 18
+    cone_sat_min: 80
+    cone_val_min: 80
+    min_contour_radius: 10
+    # Depth-based position estimation fallback
+    use_depth_estimation: true
+    known_cone_height: 0.28
+    camera_fov_horizontal: 1.047
+
+# Challenge 2: forward + down camera (track approach, center and land on moving marker)
+# camera_topic       → ZED Mini left (forward) — overridden by launch via zed_cam_topic arg
+# camera_down_topic  → webcam pointing down    — overridden by launch via down_cam_topic arg
+vision_detector:
+  ros__parameters:
+    camera_topic: '/zedm/zed_node/left/image_rect_color'
+    camera_down_topic: '/camera/down/image_raw'
+    camera_qos_reliable: false
+    pose_qos_reliable: false
+    use_adaptive_threshold: true
+    publish_debug_image: true          # set false in competition to save CPU
+    pose_topic: '/mavros/local_position/pose'
+    pose_yaw_enu: true
+    # Line detection disabled for challenge mode
+    line_roi_top_fraction: 0.6
+    line_black_threshold: 80
+    line_blur_kernel: 5
+    line_morph_closing: 3
+    line_min_black_pixels: 30
+    line_street_min_mean_gray: 50
+    line_center_band_fraction: 0.65
+    line_max_width_px: 60
+    line_min_width_px: 3
+    line_nav_band_fraction: 0.60
+    line_max_row_density: 0.65
+    line_shadow_max_gray: 60
+    line_hls_l_min: 100
+    line_hls_s_max: 80
+    line_hls_connect_dashes: true
+    use_street_detection: false
+    street_white_threshold: 120
+    street_min_width_px: 10
+    street_max_width_px: 300
+    # T1 marker (red cross) — wider HSV ranges for variable real lighting
+    # Red wraps in HSV: primary range [0-15] + secondary [165-180] handled in detector
+    t1_marker_hue_min: 0
+    t1_marker_hue_max: 15
+    t1_marker_sat_min: 70
+    t1_marker_val_min: 70
+    t1_marker_min_area: 200
+    # Landing pad H (white H on blue) - primary for challenge 2
+    landing_pad_h_white_min: 180
+    landing_pad_h_blue_hue_min: 95
+    landing_pad_h_blue_hue_max: 135
+    landing_pad_h_blue_sat_min: 40
+    landing_pad_h_min_area: 300
+    qr_below_zone_bottom_fraction: 0.70
+    qr_below_zone_center_width: 0.85

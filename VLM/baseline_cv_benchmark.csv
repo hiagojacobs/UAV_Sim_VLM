@@ -1,0 +1,25 @@
+timestamp,attempt,event
+2026-03-19 17:39:48.409,0,Gate_Passed_Yellow
+2026-03-19 21:29:56.345,0,Gate_Passed_Yellow
+2026-04-02 16:24:46.000,0,Gate_Passed_Yellow
+2026-04-02 16:25:20.994,0,Gate_Passed_Red
+2026-04-02 16:25:40.950,0,Gate_Passed_Yellow
+2026-04-02 16:32:47.306,0,Gate_Passed_Yellow
+2026-04-02 16:33:22.279,0,Gate_Passed_Red
+2026-04-02 16:37:29.523,0,Gate_Passed_Yellow
+2026-04-02 16:38:05.836,0,Gate_Passed_Red
+2026-04-02 16:38:28.725,0,Gate_Passed_Yellow
+2026-04-02 16:38:56.930,0,Target_1_Reached
+2026-04-02 16:39:27.657,0,Target_2_Reached
+2026-04-02 16:39:27.795,0,QR_Found_INSUL_C
+2026-04-02 16:39:38.816,0,QR_Found_INSUL_A
+2026-04-02 16:39:48.120,0,QR_Found_INSUL_B
+2026-04-02 16:40:11.029,0,Gate_Passed_Red
+2026-04-02 16:40:49.318,0,Target_3_Reached
+2026-04-02 16:40:49.329,0,"QR_Found_W,W,W,W,3"
+2026-04-02 16:40:49.583,0,QR_Found_VICTIM:Adult:Floor3
+2026-04-02 16:41:03.562,0,QR_Found_INFO:Emergency_Exit
+2026-04-02 16:41:10.040,0,QR_Found_VICTIM:Child:Floor2
+2026-04-02 16:41:21.252,0,QR_Found_VICTIM:Adult:Floor1
+2026-04-02 16:41:59.535,0,Gate_Passed_Yellow
+2026-04-02 16:42:19.204,0,Target_4_Reached
