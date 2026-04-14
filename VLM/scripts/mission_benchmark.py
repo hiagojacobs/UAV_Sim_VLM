@@ -187,21 +187,48 @@ class MissionBenchmarkNode(Node):
             matplotlib.use('Agg')
             import matplotlib.pyplot as plt
 
-            summary_csv = os.path.join(out_folder, 'latency_vs_error_summary.csv')
-            summary_exists = os.path.isfile(summary_csv)
-            with open(summary_csv, mode='a', newline='') as sf:
-                swriter = csv.writer(sf)
-                if not summary_exists:
-                    swriter.writerow(['model', 'trial', 'mission_id',
-                                      'avg_latency_s', 'max_latency_s',
-                                      'mean_tracking_error_m', 'max_tracking_error_m'])
-                swriter.writerow([
-                    self.model_name, self.trial_num, self.mission_id,
-                    round(avg_latency, 3), round(max_latency, 3),
-                    round(mean_err, 3) if mean_err is not None else 'N/A',
-                    round(max_err,  3) if max_err  is not None else 'N/A',
-                ])
             self.get_logger().info(f"latency_vs_error_summary.csv guardado en {out_folder}")
+
+            # ── Actualizar MASTER GLOBAL SUMMARY ──────────────────────────
+            try:
+                # Find project root to place the global summary (up 2 levels from out_folder)
+                results_root = os.path.dirname(os.path.dirname(out_folder))
+                if os.path.basename(results_root) != 'results':
+                   # fallback check if depth is different (e.g. old flat format)
+                   results_root = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'results')
+                
+                global_csv = os.path.join(results_root, 'GLOBAL_BENCHMARK_MASTER.csv')
+                global_exists = os.path.isfile(global_csv)
+                
+                with open(global_csv, mode='a', newline='') as gf:
+                    gwriter = csv.writer(gf)
+                    if not global_exists:
+                        gwriter.writerow([
+                            'timestamp', 'model', 'mission', 'trial', 
+                            'queries', 'correct', 'logic_err', 'format_err',
+                            'latency_avg_s', 'latency_max_s', 
+                            'track_error_mean_m', 'track_error_max_m', 
+                            'cleared'
+                        ])
+                    
+                    gwriter.writerow([
+                        datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                        self.model_name,
+                        self.mission_id,
+                        self.trial_num,
+                        self.total_queries,
+                        self.correct_actions,
+                        self.hallucinations_logic,
+                        self.hallucinations_format,
+                        round(avg_latency, 3),
+                        round(max_latency, 3),
+                        round(mean_err, 3) if mean_err is not None else 'N/A',
+                        round(max_err,  3) if max_err  is not None else 'N/A',
+                        self.mission_cleared
+                    ])
+                self.get_logger().info(f"✓ Master Global CSV actualizado: {global_csv}")
+            except Exception as ge:
+                self.get_logger().warn(f"No se pudo actualizar el Master CSV: {ge}")
 
             # ── Gráfica Latencia vs Error de Vuelo ─────────────────────────────
             fig, ax1 = plt.subplots(figsize=(8, 5))
