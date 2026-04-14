@@ -264,12 +264,12 @@ def main(args=None):
     parser.add_argument('--mission', type=str, default="all", help="ID de misión individual (1, 2, 3, 4) o 'all'")
     parsed_args, unknown = parser.parse_known_args()
     
-    # Asegurar directorio aislado para la prueba con formato: modelo_trialN_missionM
+    # results/mission{M}/{model}_trial{N}/  — organized by mission first
     script_dir = os.path.dirname(os.path.abspath(__file__))
     project_root = os.path.abspath(os.path.join(script_dir, '..'))
     safe_model = parsed_args.model.replace(':', '_')
     mission_tag = f"mission{parsed_args.mission}"
-    results_dir = os.path.join(project_root, 'results', f'{safe_model}_trial{parsed_args.trial}_{mission_tag}')
+    results_dir = os.path.join(project_root, 'results', mission_tag, f'{safe_model}_trial{parsed_args.trial}')
     os.makedirs(results_dir, exist_ok=True)
     out_csv = os.path.join(results_dir, 'mission_summary.csv')
 

@@ -136,16 +136,23 @@ The script automatically orchestrates:
 
 Each experiment automatically creates:
 ```
-VLM/results/{model}_trial{N}_mission{M}/
-├── mission_summary.csv           ← full VLM metrics per trial
-├── latency_vs_error_summary.csv  ← latency ↔ flight error cross-table
-├── latency_vs_error_chart.png    ← dual-axis bar chart (300 DPI, paper-ready)
-├── performance_chart.png         ← Correct / Format / Logic error bars
-├── position_plot_*.png           ← X/Y/Z vs time
-├── tracking_alignment_*.png      ← actual vs setpoint trajectory
-├── tracking_error_*.png          ← Euclidean flight error curve
-├── attitude_plot_*.png           ← roll and pitch stability
-└── trajectory_2d_*.png           ← 2D path comparison
+VLM/results/
+├── mission1/                          ← "Delivery" seed
+│   ├── llava-llama3_trial1/
+│   │   ├── mission_summary.csv
+│   │   ├── latency_vs_error_summary.csv
+│   │   ├── latency_vs_error_chart.png
+│   │   ├── performance_chart.png
+│   │   ├── position_plot_*.png
+│   │   ├── tracking_alignment_*.png
+│   │   ├── tracking_error_*.png
+│   │   ├── attitude_plot_*.png
+│   │   └── trajectory_2d_*.png
+│   └── moondream_trial1/
+├── mission2/                          ← "Tower Inspection" seed
+│   └── llava-llama3_trial1/
+├── mission3/                          ← "Building Scan" seed
+└── missionAll/                        ← Full mission runs
 ```
 
 ---
