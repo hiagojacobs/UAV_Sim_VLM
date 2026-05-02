@@ -21,8 +21,8 @@ from cv_bridge import CvBridge
 from rclpy.node import Node
 from rclpy.qos import QoSHistoryPolicy, QoSProfile, QoSReliabilityPolicy
 from sensor_msgs.msg import Image
-from std_msgs.msg import Bool, String
-from geometry_msgs.msg import Point
+from std_msgs.msg import Bool, String, Float32
+from geometry_msgs.msg import Point, PoseStamped
 
 from vlm_copilot.node_logger   import NodeLogger
 from vlm_copilot.indoor_prompts import render_qr_scanner, render_target_centering, render_visual_copilot
@@ -73,6 +73,7 @@ class VlmIndoorAdvisorNode(Node):
         self._last_qr_call = 0.0
         self._busy         = False
         self._mission_state = "IDLE"
+        self._current_pose = None
         
         self._last_qr_text = ""
         self._inspection_qr_found = set()
@@ -96,8 +97,13 @@ class VlmIndoorAdvisorNode(Node):
         self.create_subscription(
             String, '/vlm/mission_status', self._mission_status_cb, 10)
 
+        self.create_subscription(
+            PoseStamped, '/mavros/local_position/pose', self._pose_cb, 10)
+
         # ── Publishers ────────────────────────────────────────────────
         self._qr_pub = self.create_publisher(String, '/vlm/qr_detected', 10)
+        self._qr_nav_pub = self.create_publisher(String, '/vlm/vision/qr_data', 10)
+        self._qr_nav_below_pub = self.create_publisher(String, '/vlm/vision/qr_below_data', 10)
         self._target_center_pub = self.create_publisher(Point, '/vlm/vision/t1_marker_center', 10)
         self._busy_pub = self.create_publisher(Bool, '/vlm/vlm/indoor/busy', 10)
         self._dbg_pub = self.create_publisher(Image, '/vlm/vlm/indoor/debug_image', 1)
@@ -124,10 +130,14 @@ class VlmIndoorAdvisorNode(Node):
         except Exception:
             pass
 
-    def _camera_switch_cb(self, msg: Bool):
-        self._use_front = msg.data
-
     def _mission_status_cb(self, msg: String):
+        self._mission_state = msg.data
+
+    def _pose_cb(self, msg: PoseStamped):
+        with self._lock:
+            self._current_pose = msg
+
+    def _camera_switch_cb(self, msg: Bool):
         try:
             parts = msg.data.split('|')
             for part in parts:
@@ -171,13 +181,22 @@ class VlmIndoorAdvisorNode(Node):
             if frame is not None:
                 self._last_qr_call = now
                 self._busy = True
+                
+                # Capture current pose to send with the VLM result
+                # to compensate for latency in navigation nodes
+                snap_pose = None
+                with self._lock:
+                    if self._current_pose is not None:
+                        snap_pose = (self._current_pose.pose.position.x, 
+                                     self._current_pose.pose.position.y)
+                
                 _log.info(f"Triggering VLM QR Scan (State: {self._mission_state}, Cam: {'Front' if self._use_front else 'Down'})")
                 threading.Thread(
                     target=self._qr_scan_worker,
-                    args=(frame.copy(),),
+                    args=(frame.copy(), snap_pose),
                     daemon=True).start()
 
-    def _qr_scan_worker(self, frame):
+    def _qr_scan_worker(self, frame, snap_pose):
         try:
             start_t = time.monotonic()
             b64 = encode_image(frame, quality=self._quality, max_width=self._max_w)
@@ -209,10 +228,25 @@ class VlmIndoorAdvisorNode(Node):
                 text = str(data.get("qr_data", data.get("qr_text", ""))).strip()
                 if text and text.lower() not in ["null", "none", ""]:
                     _log.info(f"VLM read QR in {dt:.1f}s: '{text}'")
+                    
+                    # Embed metadata for navigation node (latency and capture position)
+                    meta = f"|lat:{dt:.2f}"
+                    if snap_pose:
+                        meta += f"|pos:{snap_pose[0]:.2f},{snap_pose[1]:.2f}"
+                    
+                    # Also include the relative position described by VLM
+                    qr_pos_name = str(data.get("qr_pos", "none")).lower()
+                    if qr_pos_name != "none":
+                        meta += f"|pos_name:{qr_pos_name}"
+                    
+                    full_msg = text + meta
+                    
                     self._last_vlm_res = f"QR FOUND: {text}"
                     msg = String()
-                    msg.data = text
+                    msg.data = full_msg
                     self._qr_pub.publish(msg)
+                    self._qr_nav_pub.publish(msg)
+                    self._qr_nav_below_pub.publish(msg)
                 else:
                     self._last_vlm_res = "QR Not detected"
             else:

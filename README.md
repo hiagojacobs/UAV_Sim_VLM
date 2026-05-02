@@ -37,11 +37,17 @@ The VLM copilot **MUST** return only a flat JSON with exact keys:
 ```json
 {
   "line_visible": true,
+  "line_pos": "center",
   "qr_visible": false,
+  "qr_data": "none",
+  "qr_pos": "none",
   "advice": "move_forward",
+  "reason": "Tracking line correctly",
   "vlm_latency": 2.617
 }
 ```
+
+The `qr_pos` key allows the VLM to indicate the relative position of a detected marker (`ahead|behind|left|right|center`), providing spatial awareness for precise centering.
 
 Taxonomic hallucinations (wrong keys or broken JSON) are the central object of study of this benchmark. Every inference call is automatically audited at runtime.
 
@@ -54,6 +60,7 @@ Taxonomic hallucinations (wrong keys or broken JSON) are the central object of s
 | `llama3.2-vision:11b` | 11B | ~100% | ~4–6 s |
 | `llava-llama3` | ~8B | ~99.5% | ~2.6 s |
 | `moondream` | 1.8B | <15% | <1 s |
+| `no_vlm` / `baseline` | N/A | N/A | 0.0 s (Pure CV) |
 
 ---
 
@@ -94,7 +101,17 @@ source install/setup.bash
 |---|---|---|
 | `TRIAL_NUM` | Experiment repetition index | `1` |
 | `MODEL_NAME` | Ollama model name | `llama3.2-vision:11b` |
-| `MISSION_ID` | `1`=Delivery, `2`=Tower, `3`=Building, `4`=Landing, `all`=Full mission | `all` |
+| `MISSION_ID` | `1`=Delivery, `2`=Tower, `3`=Building, `4`=Return, `all`=Full | `all` |
+
+### Degraded Environment Support
+
+To test VLM resilience against motion blur and sensor noise, a **Degraded Experiment Mode** is available. This script automatically damages QR textures (removing finder patterns/adding noise) before flight.
+
+```bash
+./run_degraded_experiment.sh [TRIAL_NUM] [MODEL_NAME] [MISSION_ID]
+```
+
+Results are automatically suffixed with `_degraded` in the logs.
 
 ### Examples
 
@@ -105,8 +122,11 @@ source install/setup.bash
 # Mission 1 only (Package Delivery)
 ./run_vlm_experiment.sh 1 llava-llama3 1
 
-# Mission 2 only (Tower Inspection)
-./run_vlm_experiment.sh 2 llava-llama3 2
+# Pure Classic Vision Baseline (Control Group)
+./run_vlm_experiment.sh 1 no_vlm 1
+
+# Mission 2 with fast/small model
+./run_vlm_experiment.sh 1 moondream 2
 
 # Mission 3 with heavy model — Trial 3
 ./run_vlm_experiment.sh 3 llama3.2-vision:11b 3
@@ -155,6 +175,18 @@ VLM/results/
 └── missionAll/                        ← Full mission runs
 ```
 
+### Cross-Model Comparison
+
+To analyze the performance difference between models for a specific mission (including the baseline), a dedicated cross-comparison script is available. This script aggregates `.csv` telemetry and generates unified visual maps.
+
+```bash
+python3 ~/VLM_UAV_Sim/VLM/scripts/compare_models.py --mission 1
+```
+
+This will automatically create two paper-ready charts inside the `results/missionX/` folder:
+- `cross_model_trajectory_mX.png`: A 2D overlay of all flight trajectories (vlm vs baseline) compared to the ideal target path.
+- `cross_model_errors_mX.png`: A side-by-side grouped bar chart comparing Mean and Max tracking errors across all models.
+
 ---
 
 ## Repository Structure
@@ -176,4 +208,12 @@ VLM_UAV_Sim/
 └── models/                            ← Simulator 3D assets
 ```
 
+---
 
+## Advanced Robustness Features
+
+To handle the inherent latency of local VLMs (~2-5s), this framework implements several compensation mechanisms:
+
+1. **Position-Aware Backtracking**: The VLM advisor snapshots the drone's pose at the exact moment of image capture. If a QR is detected late, the navigation node calculates the overshoot and commands the drone to return to the original detection coordinates.
+2. **Proactive Grid Slowdown**: The drone automatically reduces speed by 50% when approaching potential intersections (3m grid points). This gives the VLM more time to "think" without the drone overshooting the turn marker.
+3. **Dynamic QR Recovery**: A script-based restoration system ensures that textures are reset between runs, preventing experimental artifacts from polluting the baseline.

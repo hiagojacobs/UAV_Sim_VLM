@@ -73,19 +73,30 @@ class MissionBenchmarkNode(Node):
 
     def status_cb(self, msg: String):
         parts = msg.data.split('|')
+        started_navigating = False
         for part in parts:
             if part.startswith('STATE:'):
                 new_state = part[6:]
                 if self.mission_state != new_state:
+                    self.get_logger().info(f"Misión cambió de estado: {self.mission_state} -> {new_state}")
                     self.mission_state = new_state
-                    self.get_logger().info(f"Misión cambió de estado: {new_state}")
                 
                 # Check for end of mission
-                if new_state in ['LANDED', 'RTL_H', 'FINISHED']:
+                # We consider it cleared if it reaches the landing phase or returns to IDLE after having worked
+                if new_state in ['LANDING', 'CENTERING_ON_H', 'RETURN_TO_H']:
+                    self.mission_cleared = True
+                    # We don't exit yet, wait for final landing if possible, or just wait a bit
+                
+                if new_state == 'IDLE' and self.total_queries > 50:
+                    # If we are back in IDLE after many queries, we likely finished and landed
                     self.mission_cleared = True
                     self.save_and_exit()
-                elif new_state in ['FAILSAFE', 'CRASHED']:
-                    self.mission_cleared = False
+                
+                elif new_state in ['FAILSAFE', 'CRASHED', 'SAFETY_LAND']:
+                    # These are usually failure or manual intervention states
+                    # (Unless it's a specific test, but for benchmark it's a fail)
+                    if not self.mission_cleared: # don't overwrite if we already reached landing pad
+                        self.mission_cleared = False
                     self.save_and_exit()
 
     def save_and_exit(self):

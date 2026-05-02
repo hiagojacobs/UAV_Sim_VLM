@@ -38,6 +38,7 @@ class NavigationState(Enum):
     CENTERING_ON_CROSSROAD = auto()
     SEARCHING_FOR_LINE = auto()
     RETURNING_TO_BASE = auto()
+    BACKTRACKING_TO_CROSSROAD = auto()
 
 
 class NavigationNode(Node):
@@ -245,6 +246,8 @@ class NavigationNode(Node):
         
         # State
         self.nav_state = NavigationState.IDLE
+        self.backtrack_target = None
+        self.backtrack_pos_name = "none"
         self.is_navigating = False
         self.mission_started = False
         self.current_twist = Twist()
@@ -657,19 +660,23 @@ class NavigationNode(Node):
         if qr_text:
             self._try_process_qr(qr_text)
 
-    def _try_process_qr(self, qr_text: str):
+    def _try_process_qr(self, raw_qr_text: str):
         """Shared QR processing with state filtering and dedup."""
         if self.nav_state in (NavigationState.IDLE,
                               NavigationState.RETURNING_TO_BASE,
                               NavigationState.TURNING_AT_CROSSROAD,
                               NavigationState.CENTERING_ON_CROSSROAD):
             return
-        key = self._qr_dedup_key(qr_text)
+            
+        # Strip VLM metadata for deduplication
+        qr_text_base = raw_qr_text.split('|')[0].strip()
+        
+        key = self._qr_dedup_key(qr_text_base)
         if key in self.qr_already_read:
             return
-        log_info(f'QR read: {qr_text} (key={key})')
+        log_info(f'QR read: {qr_text_base} (key={key})')
         self.qr_already_read.add(key)
-        self.process_qr_navigation(qr_text)
+        self.process_qr_navigation(raw_qr_text)
     
     def _get_position(self):
         """Return (timestamp_sec, x, y, z, yaw_rad) or (None, None, None, None, None) if no pose."""
@@ -1484,6 +1491,26 @@ class NavigationNode(Node):
 
     def _velocity_line_following(self):
         fwd = self.line_speed if self.line_detected else self.line_speed * 0.5
+        
+        # --- PROACTIVE SPEED REDUCTION ---
+        # If we are near a 3m grid point (suspected intersection) we slow down
+        # to give VLM more time and minimize overshoot.
+        if self.current_pose is not None:
+            px = self.current_pose.pose.position.x
+            py = self.current_pose.pose.position.y
+            # Offset within the 3m grid
+            ox = px % 3.0
+            oy = py % 3.0
+            # Distance to the CLOSEST 3m grid point
+            dist_x = min(ox, 3.0 - ox)
+            dist_y = min(oy, 3.0 - oy)
+            dist_grid = math.hypot(dist_x, dist_y)
+            
+            if dist_grid < 0.8:
+                # Slow down to 50% of line speed near potential intersections
+                fwd *= 0.5
+                log_info(f"Slowing for intersection (dist_grid={dist_grid:.2f}m)", throttle=1.5)
+
         return self._compute_line_centering(fwd)
 
     def _velocity_turning_at_crossroad(self):
@@ -1903,7 +1930,45 @@ class NavigationNode(Node):
             return self._velocity_searching_for_line()
         if self.nav_state == NavigationState.RETURNING_TO_BASE:
             return self._velocity_returning_to_base()
+        if self.nav_state == NavigationState.BACKTRACKING_TO_CROSSROAD:
+            return self._velocity_backtracking_to_crossroad()
         return Twist()
+
+    def _velocity_backtracking_to_crossroad(self):
+        t = Twist()
+        t.linear.z = 0.0
+        self._use_body_frame = False
+
+        if self.current_pose is None or self.backtrack_target is None:
+            self.nav_state = NavigationState.TURNING_AT_CROSSROAD
+            self.nav_state_pub.publish(String(data=self.nav_state.name))
+            return t
+
+        px = self.current_pose.pose.position.x
+        py = self.current_pose.pose.position.y
+        ix, iy = self.backtrack_target
+
+        dist = math.hypot(px - ix, py - iy)
+        if dist < 0.15:
+            log_info(f"Backtracking complete. Arrived at ({ix:.1f}, {iy:.1f}). Now turning.")
+            self.nav_state = NavigationState.TURNING_AT_CROSSROAD
+            self.nav_state_pub.publish(String(data=self.nav_state.name))
+            return t
+
+        dx = ix - px
+        dy = iy - py
+        speed_factor = max(0.1, min(0.4, dist))
+        
+        t.linear.x = (dx / dist) * speed_factor
+        t.linear.y = (dy / dist) * speed_factor
+        
+        # Keep heading pointing to target_yaw
+        yaw_err = self.target_yaw - self._current_yaw_for_turn()
+        while yaw_err > math.pi: yaw_err -= 2 * math.pi
+        while yaw_err < -math.pi: yaw_err += 2 * math.pi
+        t.angular.z = max(-1.0, min(1.0, yaw_err * 2.0))
+
+        return t
 
     def compute_velocity(self):
         """Compute velocity command based on current state and vision detections."""
@@ -2439,10 +2504,29 @@ class NavigationNode(Node):
             return tid
         return 0
 
-    def process_qr_navigation(self, qr_text):
-        """Parse VLM QR directions (e.g. 'N,E,E,S,0'). No-op when returning to base."""
+    def process_qr_navigation(self, raw_qr_text):
+        """Parse QR directions with support for VLM metadata (e.g. 'text|lat:2.5|pos:1.2,3.4')."""
         if self.nav_state == NavigationState.RETURNING_TO_BASE:
             return
+            
+        # Parse VLM metadata if present
+        qr_text = raw_qr_text
+        vlm_snap_pos = None
+        self.backtrack_pos_name = "none"
+        
+        if '|' in raw_qr_text:
+            parts_meta = raw_qr_text.split('|')
+            qr_text = parts_meta[0].strip()
+            for p in parts_meta[1:]:
+                if p.startswith('pos:'):
+                    try:
+                        coords = p[4:].split(',')
+                        vlm_snap_pos = (float(coords[0]), float(coords[1]))
+                    except (ValueError, IndexError):
+                        pass
+                elif p.startswith('pos_name:'):
+                    self.backtrack_pos_name = p[9:].lower()
+
         try:
             parts = qr_text.split(',')
             if len(parts) < 5:
@@ -2540,11 +2624,38 @@ class NavigationNode(Node):
 
                 new_yaw = cardinal_map[dir_char]
                 self.last_direction_from_qr = dir_char
+                self.target_yaw = new_yaw if math.isfinite(new_yaw) else 0.0
+                
+                overshot = False
+                if self.current_pose is not None:
+                    # Current real-time position
+                    px_now = self.current_pose.pose.position.x
+                    py_now = self.current_pose.pose.position.y
+                    
+                    # For snapping to the CORRECT intersection, use the VLM capture position if available
+                    # otherwise use current position.
+                    px_snap = vlm_snap_pos[0] if vlm_snap_pos else px_now
+                    py_snap = vlm_snap_pos[1] if vlm_snap_pos else py_now
+                    
+                    ix = round(px_snap / 3.0) * 3.0
+                    iy = round(py_snap / 3.0) * 3.0
+                    
+                    # Distance from CURRENT position to the intersection we just identified
+                    dist = math.hypot(px_now - ix, py_now - iy)
+                    
+                    # Trigger backtracking if we are significantly past the intersection
+                    # Or if the VLM capture position was already past an intersection (very late VLM trigger)
+                    if dist > 0.4:
+                        overshot = True
+                        self.backtrack_target = (ix, iy)
+                        self.nav_state = NavigationState.BACKTRACKING_TO_CROSSROAD
+                        log_warn(f"VLM QR arrived late! (SnapPos: {px_snap:.1f},{py_snap:.1f} | Now: {px_now:.1f},{py_now:.1f})")
+                        log_warn(f"Overshot {ix, iy} by {dist:.2f}m. Backtracking.")
+
                 log_info(
                     f'Crossroad: Turning to {dir_char} (Yaw: {new_yaw:.2f}) for Target {self.current_target_index + 1}; '
                     'after turn will resume line_follower in this direction.'
                 )
-                self.target_yaw = new_yaw if math.isfinite(new_yaw) else 0.0
                 self.line_offset = 0.0
                 self.prev_line_offset = 0.0
                 self.raw_line_offset = 0.0
@@ -2553,10 +2664,13 @@ class NavigationNode(Node):
                 self._filtered_d_term = 0.0
                 self._integral_offset = 0.0
                 self._last_line_yaw_cmd = 0.0
-                self.nav_state = NavigationState.TURNING_AT_CROSSROAD
+                
+                if not overshot:
+                    self.nav_state = NavigationState.TURNING_AT_CROSSROAD
+                
                 self.nav_state_pub.publish(String(data=self.nav_state.name))
                 self._nav_log('QR_TURN', qr_data=qr_text, dir=dir_char, target_index=self.current_target_index,
-                              target_yaw_rad=round(new_yaw, 4), state_after='TURNING_AT_CROSSROAD')
+                              target_yaw_rad=round(new_yaw, 4), state_after=self.nav_state.name)
             else:
                 log_warn(f'Unknown direction char: {dir_char}')
                 

@@ -69,6 +69,7 @@ def render_visual_copilot(user_text=""):
         '  "line_pos": "left|center|right|none",\n'
         '  "qr_visible": boolean,\n'
         '  "qr_data": "text_here_or_none",\n'
+        '  "qr_pos": "ahead|behind|left|right|center|none",\n'
         '  "cone_visible": boolean,\n'
         '  "advice": "move_left|move_right|go_forward|hold",\n'
         '  "reason": "short explanation"\n'
