@@ -77,7 +77,8 @@ class NavigationNode(Node):
         self.declare_parameter('return_turn_max_rate', 0.8)                # max yaw rate (rad/s) for return turns
         self.declare_parameter('return_forward_after_turn_seconds', 3.0)   # seconds of forward motion after return turn
         self.declare_parameter('off_path_return_seconds', 5.0)           # if line lost this long while navigating, trigger return to H
-        self.declare_parameter('off_path_offset_threshold', 0.6)         # if |offset| > this for off_path_return_seconds, treat as lost -> return to H
+        self.declare_parameter('enable_safety_return', False)             # If False, drone won't auto-return to H when lost
+        self.declare_parameter('vlm_model_name', 'llama3')                # To check if we are in baseline mode
         self.declare_parameter('line_search_max_seconds', 30.0)         # max time in SEARCHING_FOR_LINE before return to H
         self.declare_parameter('max_distance_from_base', 35.0)           # if distance from base (H) > this while navigating, trigger return (safety)
         self.declare_parameter('arena_x_min', -12.0)                     # if position outside arena box (NED), trigger return to H
@@ -167,7 +168,9 @@ class NavigationNode(Node):
         self.return_turn_max_rate = max(0.2, min(2.0, self.get_parameter('return_turn_max_rate').value))
         self.return_fwd_after_turn_sec = max(0.5, self.get_parameter('return_forward_after_turn_seconds').value)
         self.off_path_return_seconds = self.get_parameter('off_path_return_seconds').value
-        self.off_path_offset_threshold = self.get_parameter('off_path_offset_threshold').value
+        self.enable_safety_return = self.get_parameter('enable_safety_return').value
+        self.vlm_model_name = self.get_parameter('vlm_model_name').value
+        self.is_baseline = self.vlm_model_name in ['baseline', 'no_vlm', 'baseline_cv']
         self.line_search_max_seconds = self.get_parameter('line_search_max_seconds').value
         self.max_distance_from_base = self.get_parameter('max_distance_from_base').value
         self.arena_x_min = self.get_parameter('arena_x_min').value
@@ -552,7 +555,10 @@ class NavigationNode(Node):
                             f'Offset too large ({self.line_offset:.2f}) for {elapsed:.1f}s -> return to H'
                         )
                         self._nav_log('RETURN_TO_H', reason='offset_too_large', line_offset=round(self.line_offset, 3), elapsed_sec=round(elapsed, 1))
-                        self._start_return_to_base('offset_too_large')
+                        if self.enable_safety_return:
+                            self._start_return_to_base('offset_too_large')
+                        else:
+                            log_warn('Offset too large! (Safety return DISABLED)')
             else:
                 self.off_path_offset_start_time = None
         else:
@@ -565,12 +571,12 @@ class NavigationNode(Node):
                     if elapsed >= self.off_path_return_seconds:
                         if self._near_any_target(radius=5.0):
                             pass  # handled in compute_velocity
-                        else:
-                            log_warn(
-                                f'Line lost for {elapsed:.1f}s (>{self.off_path_return_seconds}s) -> return to H'
-                            )
+                        elif self.enable_safety_return:
+                            log_warn(f'Line lost for {elapsed:.1f}s -> return to H')
                             self._nav_log('RETURN_TO_H', reason='line_lost', elapsed_sec=round(elapsed, 1))
                             self._start_return_to_base('line_lost')
+                        else:
+                            log_warn(f'Line lost for {elapsed:.1f}s! (Safety return DISABLED)')
     
     def t1_marker_detected_callback(self, msg: Bool):
         """Callback for T1 marker detection status."""
@@ -1493,23 +1499,16 @@ class NavigationNode(Node):
         fwd = self.line_speed if self.line_detected else self.line_speed * 0.5
         
         # --- PROACTIVE SPEED REDUCTION ---
-        # If we are near a 3m grid point (suspected intersection) we slow down
-        # to give VLM more time and minimize overshoot.
-        if self.current_pose is not None:
+        # Only for VLM models: Slow down near potential intersections
+        if not self.is_baseline and self.current_pose is not None:
             px = self.current_pose.pose.position.x
             py = self.current_pose.pose.position.y
-            # Offset within the 3m grid
-            ox = px % 3.0
-            oy = py % 3.0
-            # Distance to the CLOSEST 3m grid point
-            dist_x = min(ox, 3.0 - ox)
-            dist_y = min(oy, 3.0 - oy)
-            dist_grid = math.hypot(dist_x, dist_y)
+            ox, oy = px % 3.0, py % 3.0
+            dist_grid = math.hypot(min(ox, 3.0-ox), min(oy, 3.0-oy))
             
             if dist_grid < 0.8:
-                # Slow down to 50% of line speed near potential intersections
                 fwd *= 0.5
-                log_info(f"Slowing for intersection (dist_grid={dist_grid:.2f}m)", throttle=1.5)
+                log_info(f"VLM Slowdown: intersection nearby ({dist_grid:.2f}m)", throttle=2.0)
 
         return self._compute_line_centering(fwd)
 
@@ -2047,7 +2046,10 @@ class NavigationNode(Node):
                             f'Offset too large ({self.line_offset:.2f}) for {elapsed:.1f}s -> return to H'
                         )
                         self._nav_log('RETURN_TO_H', reason='offset_too_large', line_offset=round(self.line_offset, 3), elapsed_sec=round(elapsed, 1))
-                        self._start_return_to_base('offset_too_large')
+                        if self.enable_safety_return:
+                            self._start_return_to_base('offset_too_large')
+                        else:
+                            log_warn('Offset too large! (Safety return DISABLED)')
             else:
                 self.off_path_offset_start_time = None
         else:
@@ -2060,16 +2062,13 @@ class NavigationNode(Node):
                     elapsed = (now - self.off_path_start_time).nanoseconds / 1e9
                     if elapsed >= self.off_path_return_seconds:
                         if self._near_any_target(radius=5.0):
-                            log_info(
-                                f'Line lost {elapsed:.1f}s but near target — keeping heading hold',
-                                throttle=3.0,
-                            )
-                        else:
-                            log_warn(
-                                f'Line lost for {elapsed:.1f}s (>{self.off_path_return_seconds}s) -> return to H'
-                            )
+                            pass  # handled in compute_velocity
+                        elif self.enable_safety_return:
+                            log_warn(f'Line lost for {elapsed:.1f}s -> return to H')
                             self._nav_log('RETURN_TO_H', reason='line_lost', elapsed_sec=round(elapsed, 1))
                             self._start_return_to_base('line_lost')
+                        else:
+                            log_warn(f'Line lost for {elapsed:.1f}s! (Safety return DISABLED)')
 
         # If approaching delivery marker and red cross is visible, trigger target_reached
         if (self._approaching_delivery and self.t1_marker_detected
@@ -2644,10 +2643,11 @@ class NavigationNode(Node):
                     dist = math.hypot(px_now - ix, py_now - iy)
                     
                     # Trigger backtracking if we are significantly past the intersection
-                    # Or if the VLM capture position was already past an intersection (very late VLM trigger)
-                    if dist > 0.4:
+                    # Only for VLM models to handle high-latency inference.
+                    if not self.is_baseline and dist > 0.4:
                         overshot = True
                         self.backtrack_target = (ix, iy)
+                        log_info(f"VLM Backtracking: overshot intersection by {dist:.2f}m. Going back to ({ix:.2f}, {iy:.2f})")
                         self.nav_state = NavigationState.BACKTRACKING_TO_CROSSROAD
                         log_warn(f"VLM QR arrived late! (SnapPos: {px_snap:.1f},{py_snap:.1f} | Now: {px_now:.1f},{py_now:.1f})")
                         log_warn(f"Overshot {ix, iy} by {dist:.2f}m. Backtracking.")
