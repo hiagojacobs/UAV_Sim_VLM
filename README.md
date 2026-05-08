@@ -180,12 +180,14 @@ VLM/results/
 To analyze the performance difference between models for a specific mission (including the baseline), a dedicated cross-comparison script is available. This script aggregates `.csv` telemetry and generates unified visual maps.
 
 ```bash
-python3 ~/VLM_UAV_Sim/VLM/scripts/compare_models.py --mission 1
-```
-
-This will automatically create two paper-ready charts inside the `results/missionX/` folder:
 - `cross_model_trajectory_mX.png`: A 2D overlay of all flight trajectories (vlm vs baseline) compared to the ideal target path.
 - `cross_model_errors_mX.png`: A side-by-side grouped bar chart comparing Mean and Max tracking errors across all models.
+
+For specialized analysis under degraded conditions:
+```bash
+python3 ~/VLM_UAV_Sim/VLM/scripts/plot_degraded_comparison.py
+```
+This generates the 4 critical charts for the paper (Trajectories, Errors, Latency, and Hallucinations) specifically filtering for trials marked as `_degraded`.
 
 ---
 
@@ -214,6 +216,7 @@ VLM_UAV_Sim/
 
 To handle the inherent latency of local VLMs (~2-5s), this framework implements several compensation mechanisms:
 
-1. **Position-Aware Backtracking**: The VLM advisor snapshots the drone's pose at the exact moment of image capture. If a QR is detected late, the navigation node calculates the overshoot and commands the drone to return to the original detection coordinates.
-2. **Proactive Grid Slowdown**: The drone automatically reduces speed by 50% when approaching potential intersections (3m grid points). This gives the VLM more time to "think" without the drone overshooting the turn marker.
-3. **Dynamic QR Recovery**: A script-based restoration system ensures that textures are reset between runs, preventing experimental artifacts from polluting the baseline.
+1. **Latency-Aware Backtracking**: The VLM observer snapshots the drone's pose at the exact moment of image capture. If a QR or text label is detected late (due to 5-8s latency), the navigation node calculates the overshoot and commands the drone to return to the precise capture coordinates before maneuvering.
+2. **Adaptive Velocity Scaling**: The drone subscribes to the `/vlm/vlm/indoor/busy` status. If the VLM is "thinking", the drone automatically reduces its speed (to 40% of nominal) to minimize overshoot distance and increase safety during high-latency inference.
+3. **Inference-Driven Lateral Guidance**: When the classical line detector fails due to noise or motion blur in degraded environments, the drone falls back to the VLM's directional advice (`move_left`, `move_right`) as a corrective bias to stay on path.
+4. **"Inmortal" Benchmarking Engine**: The `mission_benchmark.py` script ensures no data is lost. It captures telemetry, calculates tracking errors, and generates summary charts even if the drone crashes, the mission is aborted, or the process is interrupted via `SIGINT`.
