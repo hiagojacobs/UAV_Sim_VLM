@@ -1,0 +1,2 @@
+model,trial,mission_id,avg_latency_s,max_latency_s,mean_tracking_error_m,max_tracking_error_m
+llava-llama3,1,1,2.548,3.038,0.159,0.797

@@ -1,0 +1,2 @@
+timestamp,model,trial_idx,mission_id,total_queries,correct_actions,hallucinations_format,hallucinations_logic,avg_latency,max_latency,mission_cleared
+2026-04-20 19:31:35,moondream,2,1,136,10,0,126,0.718,1.23,False

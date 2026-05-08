@@ -1,0 +1,2 @@
+timestamp,model,trial_idx,mission_id,total_queries,correct_actions,hallucinations_format,hallucinations_logic,vlm_qr_detections,cv_qr_detections,duration_s,avg_latency,max_latency,mission_cleared
+2026-05-08 00:47:40,llava-llama3_degraded,6,2,103,103,0,0,33,444,360.52,3.353,5.358,False

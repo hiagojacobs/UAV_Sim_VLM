@@ -18,6 +18,7 @@ import numpy as np
 import math
 from enum import Enum, auto
 import time
+import json
 from node_logger import NodeLogger
 
 # Default max values for setpoint sanitization (overridden by parameters)
@@ -38,6 +39,7 @@ class NavigationState(Enum):
     CENTERING_ON_CROSSROAD = auto()
     SEARCHING_FOR_LINE = auto()
     RETURNING_TO_BASE = auto()
+    BACKTRACKING_TO_CROSSROAD = auto()
 
 
 class NavigationNode(Node):
@@ -98,6 +100,12 @@ class NavigationNode(Node):
         # 'body' does NOT work because cmd_vel_unstamped is always LOCAL, not body frame.
         self.declare_parameter('cmd_vel_after_turn_frame', 'world_enu')
         self.declare_parameter('cmd_vel_ned_axes', False)  # False: linear.x=East, linear.y=North (MAVROS ENU)
+        
+        # VLM Compensations (The "Paper" Implementation)
+        self.declare_parameter('enable_vlm_compensations', True)
+        self.declare_parameter('vlm_model_name', 'llama3')
+        self.declare_parameter('backtrack_speed', 0.45)
+        self.declare_parameter('backtrack_turn_threshold', 0.15)
         # Landing pad = takeoff origin (0,0,0); YAML overrides for SITL
         self.declare_parameter('landing_pad_x', 0.0)
         self.declare_parameter('landing_pad_y', 0.0)
@@ -408,13 +416,28 @@ class NavigationNode(Node):
                 Vector3, '/vlm/depth_avoidance', self._depth_avoidance_callback, 10)
         self.pose_sub = self.create_subscription(PoseStamped, f'{ns}/local_position/pose', self.pose_callback, qos_profile)
         self.centering_on_t1_sub = self.create_subscription(Bool, '/vlm/centering_on_t1', self.centering_on_t1_callback, 10)
+        self.vlm_copilot_sub = self.create_subscription(String, '/vlm/vlm/indoor/copilot', self.vlm_copilot_callback, 10)
+        self.vlm_busy_sub = self.create_subscription(Bool, '/vlm/vlm/indoor/busy', self.vlm_busy_callback, 10)
+        self.vlm_busy = False
         
         self._nav_log_timer = self.create_timer(self.nav_log_interval_sec, self._nav_log_periodic)
         # Timer for velocity computation (runs at camera rate ~30Hz)
         self.velocity_timer = self.create_timer(0.033, self.compute_velocity)
         # Timer for periodic waypoint saving
         self.waypoint_save_timer = self.create_timer(self.waypoint_save_interval_sec, self._save_waypoint_periodic)
-        log_info(f'Navigation Node started with 20Hz Heartbeat on {ns}/setpoint_velocity/cmd_vel_unstamped (body→world ENU)')
+        
+        # VLM Backtracking internals
+        self.backtrack_target = None # (x, y) coordinates
+        self.backtrack_pos_name = "none"
+        self.enable_vlm_compensations = self.get_parameter('enable_vlm_compensations').value
+        self.vlm_model_name = self.get_parameter('vlm_model_name').value.lower()
+        self.is_baseline = self.vlm_model_name in ('no_vlm', 'baseline', 'baseline_cv')
+        self.backtrack_speed = self.get_parameter('backtrack_speed').value
+        self.backtrack_turn_threshold = self.get_parameter('backtrack_turn_threshold').value
+        self.vlm_copilot_advice = {}
+        self.last_vlm_advice_time = 0.0
+
+        log_info(f"Navigation Node started (Model: {self.vlm_model_name}, Baseline: {self.is_baseline})")
         log_info(f'Line following: {"ENABLED" if self.enable_line_following else "DISABLED"}')
 
     def pose_callback(self, msg: PoseStamped):
@@ -440,6 +463,7 @@ class NavigationNode(Node):
         NavigationState.LINE_FOLLOWING,
         NavigationState.SEARCHING_FOR_LINE,
         NavigationState.RETURNING_TO_BASE,
+        NavigationState.BACKTRACKING_TO_CROSSROAD,
     ))
 
     def _near_marker(self) -> bool:
@@ -549,7 +573,9 @@ class NavigationNode(Node):
                             f'Offset too large ({self.line_offset:.2f}) for {elapsed:.1f}s -> return to H'
                         )
                         self._nav_log('RETURN_TO_H', reason='offset_too_large', line_offset=round(self.line_offset, 3), elapsed_sec=round(elapsed, 1))
-                        self._start_return_to_base('offset_too_large')
+                        self._nav_log('RETURN_TO_BASE_DISABLED', reason='offset_too_large', line_offset=round(self.line_offset, 3), elapsed_sec=round(elapsed, 1))
+                        # self._start_return_to_base('offset_too_large')
+                        log_warn('Offset too large! (Autonomous safety return DISABLED)')
             else:
                 self.off_path_offset_start_time = None
         else:
@@ -567,7 +593,9 @@ class NavigationNode(Node):
                                 f'Line lost for {elapsed:.1f}s (>{self.off_path_return_seconds}s) -> return to H'
                             )
                             self._nav_log('RETURN_TO_H', reason='line_lost', elapsed_sec=round(elapsed, 1))
-                            self._start_return_to_base('line_lost')
+                            self._nav_log('RETURN_TO_BASE_DISABLED', reason='line_lost', elapsed_sec=round(elapsed, 1))
+                            # self._start_return_to_base('line_lost')
+                            log_warn('Line lost! (Autonomous safety return DISABLED)')
     
     def t1_marker_detected_callback(self, msg: Bool):
         """Callback for T1 marker detection status."""
@@ -1482,9 +1510,115 @@ class NavigationNode(Node):
         fwd = self.line_speed * 0.9 if self.line_detected else self.line_speed * 0.7
         return self._compute_line_centering(fwd)
 
+    def _velocity_backtracking_to_crossroad(self):
+        """Maneuver back to the intersection pinpointed by the VLM. World Frame."""
+        t = Twist()
+        self._use_body_frame = False # Use World ENU for precise retracing
+        
+        if self.backtrack_target is None or self.current_pose is None:
+            self.nav_state = NavigationState.LINE_FOLLOWING
+            return t
+            
+        px = self.current_pose.pose.position.x
+        py = self.current_pose.pose.position.y
+        ix, iy = self.backtrack_target
+        
+        # Calculate error in world frame
+        ex = ix - px
+        ey = iy - py
+        dist = math.hypot(ex, ey)
+        
+        # If reached target (with tight tolerance for intersections)
+        if dist < 0.15: # Arrival threshold
+            log_info(f"✓ Reached backtrack target ({ix:.1f}, {iy:.1f}). Proceeding with turn.")
+            self.backtrack_target = None
+            self.nav_state = NavigationState.TURNING_AT_CROSSROAD
+            self.nav_state_pub.publish(String(data=self.nav_state.name))
+            return t
+            
+        # P-control for velocity
+        speed = self.backtrack_speed
+        # Blend speed if very close to avoid oscillations
+        if dist < 0.3:
+            speed *= (dist / 0.3)
+            
+        # Velocity in World ENU (x=East, y=North)
+        t.linear.x = speed * (ex / dist)
+        t.linear.y = speed * (ey / dist)
+        
+        # Orient toward the re-traced target for visual feedback, or keep current yaw?
+        # Better to keep current target yaw as rotation target to prepare for the turn.
+        current_yaw = self.current_yaw
+        yaw_err = self.target_yaw - current_yaw
+        while yaw_err > math.pi: yaw_err -= 2*math.pi
+        while yaw_err < -math.pi: yaw_err += 2*math.pi
+        t.angular.z = max(-0.5, min(0.5, yaw_err * 0.8))
+        
+        return t
+
+    def vlm_busy_callback(self, msg: Bool):
+        self.vlm_busy = msg.data
+
+    def vlm_copilot_callback(self, msg: String):
+        """Callback for the VLM Visual Copilot JSON advice."""
+        try:
+            data = json.loads(msg.data)
+            self.vlm_copilot_advice = data
+            self.last_vlm_advice_time = time.time()
+        except Exception as e:
+            log_warn(f"Error parsing VLM Copilot advice: {e}")
+
     def _velocity_line_following(self):
-        fwd = self.line_speed if self.line_detected else self.line_speed * 0.5
-        return self._compute_line_centering(fwd)
+        base_speed = self.line_speed if self.line_detected else self.line_speed * 0.5
+        
+        # ── VLM-Induced Slowdown ──
+        # If the VLM is busy (thinking), slow down to minimize overshoot
+        if self.vlm_busy and not self.is_baseline:
+            base_speed *= 0.4
+            log_info("VLM Busy: Slowing down...", throttle=2.0)
+        
+        # ── Proactive Slowdown (Paper Feature) ──
+        # Slow down when approaching a grid point (multiple of 3.0m) 
+        # to give the VLM more time to "think" as we approach a crossroad.
+        if (self.enable_vlm_compensations and not self.is_baseline 
+            and self.current_pose is not None):
+            px = self.current_pose.pose.position.x
+            py = self.current_pose.pose.position.y
+            dist_to_grid_x = abs(px % 3.0)
+            dist_to_grid_y = abs(py % 3.0)
+            # If within 0.8m of ANY grid intersection point
+            if (dist_to_grid_x < 0.8 or dist_to_grid_x > 2.2) and \
+               (dist_to_grid_y < 0.8 or dist_to_grid_y > 2.2):
+                base_speed *= 0.5 # Give the "Copilot" 2x more time at the intersection
+
+        t = self._compute_line_centering(base_speed)
+
+        # ── VLM Inference-Driven Guidance (Option 2) ──
+        # If line is lost OR very uncertain, apply a bias from the VLM Advisor.
+        # TTL increased to 10s for high-latency models like Llama 3.2 Vision
+        if (self.enable_vlm_compensations and not self.is_baseline 
+            and self.vlm_copilot_advice and (time.time() - self.last_vlm_advice_time) < 10.0):
+            
+            advice = self.vlm_copilot_advice.get("advice", "none")
+            line_pos = self.vlm_copilot_advice.get("line_pos", "none")
+            
+            # Use lateral velocity bias if VLM says move!
+            lateral_bias = 0.0
+            if advice == "move_left" or line_pos == "right": 
+                lateral_bias = -0.15 # Move left (negative y in body frame)
+            elif advice == "move_right" or line_pos == "left":
+                lateral_bias = 0.15  # Move right
+                
+            if not self.line_detected:
+                # If blind, rely purely on VLM advice for lateral centering
+                t.linear.y = lateral_bias
+                t.linear.x = self.line_speed * 0.4 # Creep forward carefully
+                log_info(f"VLM BLIND GUIDANCE: {advice}")
+            else:
+                # If we see the line, apply VLM as a small corrective bias
+                t.linear.y += lateral_bias * 0.5
+
+        return t
 
     def _velocity_turning_at_crossroad(self):
         """Pure yaw rotation to reach target_yaw. Body frame (only angular.z).
@@ -1600,7 +1734,8 @@ class NavigationNode(Node):
         if total_elapsed >= self.line_search_max_seconds:
             log_warn(f'Line search timed out after {total_elapsed:.1f}s -> return to H')
             self._nav_log('RETURN_TO_H', reason='line_search_timeout', elapsed_sec=round(total_elapsed, 1))
-            self._start_return_to_base('line_search_timeout')
+            # self._start_return_to_base('line_search_timeout')
+            log_warn('Line search timeout! (Autonomous safety return DISABLED)')
             return t
         
         cycle_elapsed = total_elapsed % 9.0
@@ -1903,6 +2038,8 @@ class NavigationNode(Node):
             return self._velocity_searching_for_line()
         if self.nav_state == NavigationState.RETURNING_TO_BASE:
             return self._velocity_returning_to_base()
+        if self.nav_state == NavigationState.BACKTRACKING_TO_CROSSROAD:
+            return self._velocity_backtracking_to_crossroad()
         return Twist()
 
     def compute_velocity(self):
@@ -1949,7 +2086,9 @@ class NavigationNode(Node):
                             f'Outside arena (pos=({px:.1f},{py:.1f}) not in [{self.arena_x_min},{self.arena_x_max}]x[{self.arena_y_min},{self.arena_y_max}]) -> return to H'
                         )
                         self._nav_log('RETURN_TO_H', reason='outside_arena', px=round(px, 1), py=round(py, 1))
-                        self._start_return_to_base('outside_arena')
+                        self._nav_log('RETURN_TO_BASE_DISABLED', reason='outside_arena', px=round(px, 1), py=round(py, 1))
+                        # self._start_return_to_base('outside_arena')
+                        log_warn('Outside arena! (Autonomous safety return DISABLED)')
                         return
                 # (3b) Too far from base (Euclidean distance) - always active
                 dist_from_base = math.hypot(px - self.landing_pad_x, py - self.landing_pad_y)
@@ -1958,7 +2097,9 @@ class NavigationNode(Node):
                         f'Too far from base ({dist_from_base:.1f}m > {self.max_distance_from_base}m) -> return to H'
                     )
                     self._nav_log('RETURN_TO_H', reason='out_of_bounds', dist_from_base=round(dist_from_base, 1), limit=round(self.max_distance_from_base, 1))
-                    self._start_return_to_base('out_of_bounds')
+                    self._nav_log('RETURN_TO_BASE_DISABLED', reason='out_of_bounds', dist_from_base=round(dist_from_base, 1), limit=round(self.max_distance_from_base, 1))
+                    # self._start_return_to_base('out_of_bounds')
+                    log_warn('Too far from base! (Autonomous safety return DISABLED)')
                     return
 
         in_nav_line = self.is_navigating and self.nav_state in (
@@ -1982,7 +2123,9 @@ class NavigationNode(Node):
                             f'Offset too large ({self.line_offset:.2f}) for {elapsed:.1f}s -> return to H'
                         )
                         self._nav_log('RETURN_TO_H', reason='offset_too_large', line_offset=round(self.line_offset, 3), elapsed_sec=round(elapsed, 1))
-                        self._start_return_to_base('offset_too_large')
+                        self._nav_log('RETURN_TO_BASE_DISABLED', reason='offset_too_large', line_offset=round(self.line_offset, 3), elapsed_sec=round(elapsed, 1))
+                        # self._start_return_to_base('offset_too_large')
+                        log_warn('Offset too large! (Autonomous safety return DISABLED)')
             else:
                 self.off_path_offset_start_time = None
         else:
@@ -2004,7 +2147,9 @@ class NavigationNode(Node):
                                 f'Line lost for {elapsed:.1f}s (>{self.off_path_return_seconds}s) -> return to H'
                             )
                             self._nav_log('RETURN_TO_H', reason='line_lost', elapsed_sec=round(elapsed, 1))
-                            self._start_return_to_base('line_lost')
+                            self._nav_log('RETURN_TO_BASE_DISABLED', reason='line_lost', elapsed_sec=round(elapsed, 1))
+                            # self._start_return_to_base('line_lost')
+                            log_warn('Line lost! (Autonomous safety return DISABLED)')
 
         # If approaching delivery marker and red cross is visible, trigger target_reached
         if (self._approaching_delivery and self.t1_marker_detected
@@ -2439,10 +2584,29 @@ class NavigationNode(Node):
             return tid
         return 0
 
-    def process_qr_navigation(self, qr_text):
-        """Parse VLM QR directions (e.g. 'N,E,E,S,0'). No-op when returning to base."""
+    def process_qr_navigation(self, raw_qr_text):
+        """Parse QR directions with support for VLM metadata (e.g. 'text|lat:2.5|pos:1.2,3.4')."""
         if self.nav_state == NavigationState.RETURNING_TO_BASE:
             return
+            
+        # Parse VLM metadata if present
+        qr_text = raw_qr_text
+        vlm_snap_pos = None
+        self.backtrack_pos_name = "none"
+        
+        if '|' in raw_qr_text:
+            parts_meta = raw_qr_text.split('|')
+            qr_text = parts_meta[0].strip()
+            for p in parts_meta[1:]:
+                if p.startswith('pos:'):
+                    try:
+                        coords = p[4:].split(',')
+                        vlm_snap_pos = (float(coords[0]), float(coords[1]))
+                    except (ValueError, IndexError):
+                        pass
+                elif p.startswith('pos_name:'):
+                    self.backtrack_pos_name = p[9:].lower()
+
         try:
             parts = qr_text.split(',')
             if len(parts) < 5:
@@ -2459,19 +2623,13 @@ class NavigationNode(Node):
                 self.targets_reached.add(target_id)
 
                 if target_id == 1:
-                    # T1 (delivery): keep navigating until the red cross is
-                    # visually detected — only then publish target_reached.
                     self._approaching_delivery = True
                     self._approaching_delivery_target_id = target_id
                     log_info(f'★ TARGET {target_id} QR read — continuing to delivery marker (red cross) ★')
-                    self._nav_log('TARGET_QR_READ', target_id=target_id, qr_data=qr_text)
-                    # Fall through to direction extraction (turn toward marker).
+                    self._nav_log('TARGET_QR_READ', target_id=target_id, qr_data=raw_qr_text)
                 else:
-                    # T2 (tower), T3 (building), T4 (return): publish
-                    # target_reached immediately — mission_manager handles
-                    # approach, orbit, or landing from here.
                     log_info(f'★ TARGET {target_id} REACHED ★')
-                    self._nav_log('TARGET_REACHED', target_id=target_id, qr_data=qr_text)
+                    self._nav_log('TARGET_REACHED', target_id=target_id, qr_data=raw_qr_text)
                     self.nav_state = NavigationState.IDLE
                     msg_reached = Int32()
                     msg_reached.data = target_id
@@ -2482,11 +2640,57 @@ class NavigationNode(Node):
                 log_info(f'QR target={target_id} but looking for target={expected_target}, ignoring')
                 return
 
-            # Use direction for current target from this QR (works for T=0 crossroads AND non-matching target QRs)
-            dir_char = parts[min(self.current_target_index, 3)].strip()
-            # Yaw must match MAVROS local_position/pose frame (see local_position_frame param).
-            # NED: yaw 0=North, pi/2=East, pi=South, -pi/2=West
-            # ENU: yaw 0=East, pi/2=North, pi=West, -pi/2=South
+            # --- VLM Compensations (Paper Development) ---
+            overshot = False
+            dist = 0.0
+            if self.enable_vlm_compensations and not self.is_baseline and self.current_pose is not None:
+                px_now = self.current_pose.pose.position.x
+                py_now = self.current_pose.pose.position.y
+                
+                # Intersection identification (Using precise VLM capture pose)
+                # We no longer snap to 3.0m grid because VLM capture pose is ground truth.
+                ix = vlm_snap_pos[0] if vlm_snap_pos else px_now
+                iy = vlm_snap_pos[1] if vlm_snap_pos else py_now
+                
+                dist = math.hypot(px_now - ix, py_now - iy)
+                
+                if dist > self.backtrack_turn_threshold:
+                    overshot = True
+                    self.backtrack_target = (ix, iy)
+                    log_info(f"★ VLM LATENCY-AWARE BACKTRACKING ★")
+                    log_info(f"   Detected QR late (Latency: {dist/self.line_speed:.1f}s equivalent).")
+                    log_info(f"   Returning {dist:.2f}m to capture point ({ix:.2f}, {iy:.2f})")
+                    self.nav_state = NavigationState.BACKTRACKING_TO_CROSSROAD
+                    self.nav_state_pub.publish(String(data=self.nav_state.name))
+
+            # Use direction for current target from this QR
+            dir_char = parts[min(self.current_target_index, 3)].strip().upper()
+            cardinal_map = {'N': 1.57, 'S': -1.57, 'E': 0.0, 'W': 3.14}
+            
+            if dir_char in cardinal_map:
+                new_yaw = cardinal_map[dir_char]
+                self.last_direction_from_qr = dir_char
+                self.target_yaw = new_yaw if math.isfinite(new_yaw) else 0.0
+                
+                if not overshot:
+                    log_info(f'Crossroad: Turning to {dir_char} (Yaw: {new_yaw:.2f}) for Target {self.current_target_index + 1}')
+                    self.line_offset = 0.0
+                    self.prev_line_offset = 0.0
+                    self.line_angle = 0.0
+                    self._smoothed_line_angle = 0.0
+                    self._integral_offset = 0.0
+                    self.nav_state = NavigationState.TURNING_AT_CROSSROAD
+                    self.nav_state_pub.publish(String(data=self.nav_state.name))
+
+                # Log the logic correction (Backtracking vs Normal)
+                log_tag = 'VLM_BACKTRACK_START' if overshot else 'QR_TURN'
+                self._nav_log(log_tag, qr_data=raw_qr_text, dir=dir_char, 
+                              target_index=self.current_target_index,
+                              overshoot_dist=round(dist, 3))
+            else:
+                log_warn(f'Unknown direction char in QR: {dir_char}')
+        except Exception as e:
+            log_error(f'Error processing QR navigation: {e}')
             if self.local_position_frame == 'ned':
                 cardinal_map = {
                     'N': 0.0,

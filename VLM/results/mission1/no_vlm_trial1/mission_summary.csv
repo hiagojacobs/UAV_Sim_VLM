@@ -1,0 +1,2 @@
+timestamp,model,trial_idx,mission_id,total_queries,correct_actions,hallucinations_format,hallucinations_logic,avg_latency,max_latency,mission_cleared
+2026-05-01 22:19:44,no_vlm,1,1,0,0,0,0,0.0,0.0,False

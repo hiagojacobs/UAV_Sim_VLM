@@ -1,0 +1,2 @@
+timestamp,model,trial_idx,mission_id,total_queries,correct_actions,hallucinations_format,hallucinations_logic,avg_latency,max_latency,mission_cleared
+2026-04-24 21:04:29,llama3.2-vision:11b,4,1,59,59,0,0,5.589,5.97,False
