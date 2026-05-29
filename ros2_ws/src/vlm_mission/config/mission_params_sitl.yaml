@@ -54,7 +54,7 @@ mission_manager:
     ekf_stabilization_seconds: 12.0         # Tiempo de espera para que el EKF converja al inicio (s)
     pose_timeout_seconds: 5.0               # Timeout de pose: si no hay pose por este tiempo, abortar (s)
     min_battery_voltage: 0.0                # Voltaje minimo de bateria (0 = deshabilitado)
-    mission_flying_timeout: 300.0           # Timeout total de vuelo de la mision (s)
+    mission_flying_timeout: 1200.0           # Timeout total de vuelo de la mision (s)
     # RC safety switch (disabled in SITL — no RC transmitter)
     rc_safety_enabled: false                # Habilitar switch RC de seguridad (LAND/RTL)
     rc_land_channel: 7                      # Canal RC para activar LAND
