@@ -1,2 +1,0 @@
-timestamp,model,trial_idx,total_queries,correct_actions,hallucinations_format,hallucinations_logic,mission_cleared
-2026-04-10 19:31:11,llava-llama3,1,121,120,0,1,False

@@ -1,221 +1,328 @@
 Panels:
   - Class: rviz_common/Displays
+    Help Height: 70
     Name: Displays
+    Property Tree Widget:
+      Expanded: ~
+      Splitter Ratio: 0.5
+    Tree Height: 371
   - Class: rviz_common/Views
+    Expanded:
+      - /Current View1
     Name: Views
+    Splitter Ratio: 0.5
 Visualization Manager:
   Class: ""
   Displays:
-    # Grid (floor reference)
-    - Class: rviz_default_plugins/Grid
-      Name: Grid
-      Enabled: true
+    - Alpha: 0.5
       Cell Size: 1
+      Class: rviz_default_plugins/Grid
+      Color: 80; 80; 80
+      Enabled: true
       Line Style:
-        Line Width: 0.03
+        Line Width: 0.029999999329447746
         Value: Lines
+      Name: Grid
       Normal Cell Count: 0
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
       Plane: XY
       Plane Cell Count: 30
-      Color: 80; 80; 80
-
-    # TF frames
+      Reference Frame: <Fixed Frame>
+      Value: true
     - Class: rviz_default_plugins/TF
-      Name: TF
       Enabled: false
-      Show Arrows: true
-      Show Axes: true
-      Show Names: true
       Frame Timeout: 15
       Frames:
         All Enabled: true
-
-    # Drone path trail (from digital_twin_node, if running)
-    - Class: rviz_default_plugins/Path
-      Name: Drone Path
-      Enabled: true
-      Topic:
-        Value: /vlm/rviz/path
-        Depth: 5
-        Reliability Policy: Reliable
-      Color: 0; 200; 255
-      Line Style: Lines
-      Line Width: 0.03
-      Alpha: 0.8
-      Pose Style: None
+      Marker Scale: 1
+      Name: TF
+      Show Arrows: true
+      Show Axes: true
+      Show Names: true
+      Tree:
+        {}
+      Update Interval: 0
+      Value: false
+    - Alpha: 0.800000011920929
       Buffer Length: 1
-
-    # Drone trail from MAVROS odometry (always available, no extra node needed)
-    - Class: rviz_default_plugins/Odometry
-      Name: Drone Trail
+      Class: rviz_default_plugins/Path
+      Color: 0; 200; 255
       Enabled: true
+      Head Diameter: 0.30000001192092896
+      Head Length: 0.20000000298023224
+      Length: 0.30000001192092896
+      Line Style: Lines
+      Line Width: 0.029999999329447746
+      Name: Drone Path
+      Offset:
+        X: 0
+        Y: 0
+        Z: 0
+      Pose Color: 255; 85; 255
+      Pose Style: None
+      Radius: 0.029999999329447746
+      Shaft Diameter: 0.10000000149011612
+      Shaft Length: 0.10000000149011612
       Topic:
-        Value: /mavros/local_position/odom
         Depth: 5
-        Reliability Policy: Best Effort
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /vlm/rviz/path
+      Value: true
+    - Angle Tolerance: 100
+      Class: rviz_default_plugins/Odometry
+      Covariance:
+        Orientation:
+          Alpha: 0.5
+          Color: 255; 255; 127
+          Color Style: Unique
+          Frame: Local
+          Offset: 1
+          Scale: 1
+          Value: true
+        Position:
+          Alpha: 0.30000001192092896
+          Color: 204; 51; 204
+          Scale: 1
+          Value: true
+        Value: false
+      Enabled: true
       Keep: 5000
-      Position Tolerance: 0.05
-      Angle Tolerance: 100
+      Name: Drone Trail
+      Position Tolerance: 0.05000000074505806
       Shape:
+        Alpha: 1
+        Axes Length: 0.05000000074505806
+        Axes Radius: 0.009999999776482582
+        Color: 255; 25; 0
+        Head Length: 0.30000001192092896
+        Head Radius: 0.10000000149011612
+        Shaft Length: 1
+        Shaft Radius: 0.05000000074505806
         Value: Axes
-        Axes Length: 0.05
-        Axes Radius: 0.01
-      Covariance:
-        Value: false
-
-    # Velocity arrows along the path (speed profile visualization)
-    - Class: rviz_default_plugins/Odometry
-      Name: Velocity Arrows
-      Enabled: false
       Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
         Value: /mavros/local_position/odom
-        Depth: 5
-        Reliability Policy: Best Effort
-      Keep: 2000
-      Position Tolerance: 0.1
-      Angle Tolerance: 100
-      Shape:
-        Value: Arrow
-        Arrow Length: 0.3
-        Color: 255; 140; 0
-        Alpha: 0.6
+      Value: true
+    - Angle Tolerance: 100
+      Class: rviz_default_plugins/Odometry
       Covariance:
+        Orientation:
+          Alpha: 0.5
+          Color: 255; 255; 127
+          Color Style: Unique
+          Frame: Local
+          Offset: 1
+          Scale: 1
+          Value: true
+        Position:
+          Alpha: 0.30000001192092896
+          Color: 204; 51; 204
+          Scale: 1
+          Value: true
         Value: false
-
-    # Drone pose (from MAVROS)
-    - Class: rviz_default_plugins/Pose
-      Name: Drone Pose
-      Enabled: true
-      Topic:
-        Value: /mavros/local_position/pose
-        Depth: 5
-        Reliability Policy: Best Effort
+      Enabled: false
+      Keep: 2000
+      Name: Velocity Arrows
+      Position Tolerance: 0.10000000149011612
       Shape:
-        Value: Axes
-        Axes Length: 0.3
-        Axes Radius: 0.03
+        Alpha: 0.6000000238418579
+        Axes Length: 1
+        Axes Radius: 0.10000000149011612
+        Color: 255; 140; 0
+        Head Length: 0.30000001192092896
+        Head Radius: 0.10000000149011612
+        Shaft Length: 1
+        Shaft Radius: 0.05000000074505806
+        Value: Arrow
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+        Value: /mavros/local_position/odom
+      Value: false
+    - Alpha: 1
+      Axes Length: 1
+      Axes Radius: 0.10000000149011612
+      Class: rviz_default_plugins/Pose
       Color: 0; 255; 255
-
-    # Target setpoint
-    - Class: rviz_default_plugins/Pose
-      Name: Target Setpoint
       Enabled: true
+      Head Length: 0.30000001192092896
+      Head Radius: 0.10000000149011612
+      Name: Drone Pose
+      Shaft Length: 1
+      Shaft Radius: 0.05000000074505806
+      Shape: Axes
       Topic:
-        Value: /vlm/rviz/setpoint
         Depth: 5
-        Reliability Policy: Reliable
-      Shape:
-        Value: Axes
-        Axes Length: 0.2
-        Axes Radius: 0.02
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+        Value: /mavros/local_position/pose
+      Value: true
+    - Alpha: 1
+      Axes Length: 1
+      Axes Radius: 0.10000000149011612
+      Class: rviz_default_plugins/Pose
       Color: 255; 0; 128
-
-    # All markers (drone sphere, velocity arrow, arena, text, gates)
+      Enabled: true
+      Head Length: 0.30000001192092896
+      Head Radius: 0.10000000149011612
+      Name: Target Setpoint
+      Shaft Length: 1
+      Shaft Radius: 0.05000000074505806
+      Shape: Axes
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Reliable
+        Value: /vlm/rviz/setpoint
+      Value: true
     - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
       Name: Mission Markers
-      Enabled: true
+      Namespaces:
+        {}
       Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
         Value: /vlm/rviz/markers
-        Depth: 5
-        Reliability Policy: Reliable
-
-    # Camera images (optional - can be toggled)
+      Value: true
     - Class: rviz_default_plugins/Image
+      Enabled: false
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
       Name: Down Camera
-      Enabled: false
+      Normalize Range: true
       Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
         Value: /camera/down/image_raw
-        Depth: 5
-        Reliability Policy: Reliable
+      Value: false
+    - Class: rviz_default_plugins/Image
+      Enabled: false
       Max Value: 1
       Median window: 5
       Min Value: 0
-      Normalize Range: true
-
-    - Class: rviz_default_plugins/Image
       Name: Vision Debug
-      Enabled: true
+      Normalize Range: true
       Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Reliable
         Value: /vlm/vision/debug_image
-        Depth: 5
-        Reliability Policy: Reliable
+      Value: false
+    - Class: rviz_default_plugins/Image
+      Enabled: false
       Max Value: 1
       Median window: 5
       Min Value: 0
-      Normalize Range: true
-
-    - Class: rviz_default_plugins/Image
       Name: Obstacle Debug
-      Enabled: true
+      Normalize Range: true
       Topic:
-        Value: /vlm/obstacle_debug_image
         Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
         Reliability Policy: Reliable
-
-    # Forward camera (gate/obstacle view)
+        Value: /vlm/obstacle_debug_image
+      Value: false
     - Class: rviz_default_plugins/Image
+      Enabled: false
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
       Name: Forward Camera
-      Enabled: false
+      Normalize Range: true
       Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
         Value: /camera/forward/image_raw
-        Depth: 5
-        Reliability Policy: Best Effort
+      Value: false
+    - Class: rviz_default_plugins/Image
+      Enabled: false
       Max Value: 1
       Median window: 5
       Min Value: 0
-      Normalize Range: true
-
-    # VLM Debug Overlays
-    - Class: rviz_default_plugins/Image
       Name: VLM Race Debug
-      Enabled: true
+      Normalize Range: true
       Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
         Value: /vlm/vlm/race/debug_image
-        Depth: 5
-        Reliability Policy: Best Effort
+      Value: false
+    - Class: rviz_default_plugins/Image
+      Enabled: false
       Max Value: 1
       Median window: 5
       Min Value: 0
-      Normalize Range: true
-
-    - Class: rviz_default_plugins/Image
       Name: VLM Indoor Debug
-      Enabled: false
+      Normalize Range: true
       Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
         Value: /vlm/vlm/indoor/debug_image
-        Depth: 5
-        Reliability Policy: Best Effort
-      Max Value: 1
-      Median window: 5
-      Min Value: 0
-      Normalize Range: true
-
+      Value: false
     - Class: rviz_default_plugins/Image
-      Name: VLM General Debug
       Enabled: false
-      Topic:
-        Value: /vlm/vlm/debug_image
-        Depth: 5
-        Reliability Policy: Best Effort
       Max Value: 1
       Median window: 5
       Min Value: 0
+      Name: VLM General Debug
       Normalize Range: true
-
-    # IMU orientation (stability analysis)
-    - Class: rviz_default_plugins/Pose
-      Name: IMU Orientation
-      Enabled: false
       Topic:
-        Value: /mavros/imu/data
         Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
         Reliability Policy: Best Effort
-      Shape:
-        Value: Axes
-        Axes Length: 0.15
-        Axes Radius: 0.015
+        Value: /vlm/vlm/debug_image
+      Value: false
+    - Alpha: 1
+      Axes Length: 1
+      Axes Radius: 0.10000000149011612
+      Class: rviz_default_plugins/Pose
       Color: 255; 255; 0
-
+      Enabled: false
+      Head Length: 0.30000001192092896
+      Head Radius: 0.10000000149011612
+      Name: IMU Orientation
+      Shaft Length: 1
+      Shaft Radius: 0.05000000074505806
+      Shape: Axes
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        Filter size: 10
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+        Value: /mavros/imu/data
+      Value: false
+  Enabled: true
   Global Options:
     Background Color: 30; 30; 30
     Fixed Frame: map
@@ -225,52 +332,127 @@ Visualization Manager:
     - Class: rviz_default_plugins/MoveCamera
     - Class: rviz_default_plugins/FocusCamera
     - Class: rviz_default_plugins/Measure
+      Line color: 128; 128; 0
+  Transformation:
+    Current:
+      Class: rviz_default_plugins/TF
   Value: true
   Views:
     Current:
       Class: rviz_default_plugins/ThirdPersonFollower
-      Name: Follow Drone
-      Distance: 12
+      Distance: 29.71155548095703
+      Enable Stereo Rendering:
+        Stereo Eye Separation: 0.05999999865889549
+        Stereo Focal Distance: 1
+        Swap Stereo Eyes: false
+        Value: false
       Focal Point:
         X: 0
         Y: 0
         Z: 1.5
       Focal Shape Fixed Size: true
-      Focal Shape Size: 0.05
+      Focal Shape Size: 0.05000000074505806
       Invert Z Axis: false
-      Near Clip Distance: 0.01
-      Pitch: 0.6
+      Name: Current View
+      Near Clip Distance: 0.009999999776482582
+      Pitch: 0.6400001049041748
       Target Frame: map
-      Yaw: 0.5
+      Value: ThirdPersonFollower (rviz_default_plugins)
+      Yaw: 0.39000022411346436
     Saved:
-      - Class: rviz_default_plugins/TopDownOrtho
+      - Angle: 0
+        Class: rviz_default_plugins/TopDownOrtho
+        Enable Stereo Rendering:
+          Stereo Eye Separation: 0.05999999865889549
+          Stereo Focal Distance: 1
+          Swap Stereo Eyes: false
+          Value: false
+        Invert Z Axis: false
         Name: Top Down (Full Arena)
-        Angle: 0
+        Near Clip Distance: 0.009999999776482582
         Scale: 25
+        Target Frame: <Fixed Frame>
+        Value: TopDownOrtho (rviz_default_plugins)
         X: 0
         Y: 3
-      - Class: rviz_default_plugins/TopDownOrtho
+      - Angle: 0
+        Class: rviz_default_plugins/TopDownOrtho
+        Enable Stereo Rendering:
+          Stereo Eye Separation: 0.05999999865889549
+          Stereo Focal Distance: 1
+          Swap Stereo Eyes: false
+          Value: false
+        Invert Z Axis: false
         Name: Top Down (Close)
-        Angle: 0
+        Near Clip Distance: 0.009999999776482582
         Scale: 60
+        Target Frame: <Fixed Frame>
+        Value: TopDownOrtho (rviz_default_plugins)
         X: 0
         Y: 0
       - Class: rviz_default_plugins/ThirdPersonFollower
-        Name: Follow Drone
         Distance: 8
+        Enable Stereo Rendering:
+          Stereo Eye Separation: 0.05999999865889549
+          Stereo Focal Distance: 1
+          Swap Stereo Eyes: false
+          Value: false
+        Focal Point:
+          X: 0
+          Y: 0
+          Z: 0
+        Focal Shape Fixed Size: true
+        Focal Shape Size: 0.05000000074505806
+        Invert Z Axis: false
+        Name: Follow Drone
+        Near Clip Distance: 0.009999999776482582
         Pitch: 0.5
         Target Frame: map
+        Value: ThirdPersonFollower (rviz_default_plugins)
         Yaw: 0
       - Class: rviz_default_plugins/ThirdPersonFollower
-        Name: Side View
         Distance: 15
-        Pitch: 0.05
+        Enable Stereo Rendering:
+          Stereo Eye Separation: 0.05999999865889549
+          Stereo Focal Distance: 1
+          Swap Stereo Eyes: false
+          Value: false
+        Focal Point:
+          X: 0
+          Y: 0
+          Z: 0
+        Focal Shape Fixed Size: true
+        Focal Shape Size: 0.05000000074505806
+        Invert Z Axis: false
+        Name: Side View
+        Near Clip Distance: 0.009999999776482582
+        Pitch: 0.05000000074505806
         Target Frame: map
-        Yaw: 1.5708
+        Value: ThirdPersonFollower (rviz_default_plugins)
+        Yaw: 1.5707999467849731
 Window Geometry:
   Displays:
     collapsed: false
-  Height: 900
-  Width: 1400
-  X: 100
-  Y: 100
+  Down Camera:
+    collapsed: false
+  Forward Camera:
+    collapsed: false
+  Height: 541
+  Hide Left Dock: false
+  Hide Right Dock: false
+  Obstacle Debug:
+    collapsed: false
+  QMainWindow State: 000000ff00000000fd000000010000000000000140000001c3fc0200000009fb000000200056004c004d00200049006e0064006f006f0072002000440065006200750067020000052c000000f400000251000000fdfb000000220056004c004d002000470065006e006500720061006c0020004400650062007500670000000109000000c30000002800fffffffb000000160044006f0077006e002000430061006d00650072006100000001810000009d0000002800fffffffb0000001c004f00620073007400610063006c0065002000440065006200750067000000003d000000e20000002800fffffffb0000001c0046006f00720077006100720064002000430061006d006500720061000000025d000000820000002800fffffffb0000001c0056004c004d0020005200610063006500200044006500620075006700000002850000006d0000002800fffffffb000000180056006900730069006f006e0020004400650062007500670000000125000000db0000002800fffffffb000000100044006900730070006c006100790073000000026500000102000000c900fffffffb0000000a0056006900650077007300000002c3000000a4000000a400ffffff00000257000001c300000004000000040000000800000008fc0000000100000002000000010000000a0054006f006f006c00730100000000ffffffff0000000000000000
+  VLM General Debug:
+    collapsed: false
+  VLM Indoor Debug:
+    collapsed: false
+  VLM Race Debug:
+    collapsed: false
+  Views:
+    collapsed: false
+  Vision Debug:
+    collapsed: false
+  Width: 599
+  X: 993
+  Y: 86

@@ -197,7 +197,9 @@ class MissionBenchmarkNode(Node):
         except Exception as e:
             self.get_logger().warn(f"Plotting error: {e}")
 
-        self.get_logger().info("Benchmark results saved successfully.")
+        self.get_logger().info("Benchmark results saved successfully. Stopping trial now...")
+        import os, signal
+        os.kill(os.getpid(), signal.SIGINT)
 
 def main(args=None):
     parser = argparse.ArgumentParser()

@@ -52,6 +52,9 @@ LOG_MODEL_NAME="$MODEL_NAME"
 if [ -n "$DEGRADED_RUN" ]; then
     LOG_MODEL_NAME="${MODEL_NAME}_degraded"
 fi
+if [ -n "$STRESS_LABEL" ]; then
+    LOG_MODEL_NAME="${LOG_MODEL_NAME}_${STRESS_LABEL}"
+fi
 
 python3 ~/VLM_UAV_Sim/VLM/scripts/mission_benchmark.py --model "$LOG_MODEL_NAME" --trial $TRIAL_NUM --mission "$MISSION_ID" &
 BENCH_PID=$!
@@ -77,6 +80,14 @@ echo "¡MISIÓN LANZADA! MIRA TU SIMULADOR"
 echo "Todos los procesos corren de fondo."
 echo "Para matar todo (y guardar el CSV en pleno vuelo): presiona Ctrl+C"
 echo "================================================="
-wait $SIM_PID
-wait $MISSION_PID
+
+# Esperar SOLAMENTE a que el benchmark termine (misión completa o crash)
 wait $BENCH_PID
+
+echo "================================================="
+echo "[EXIT] Benchmark Python terminó o guardó. Limpiando Gazebo..."
+echo "================================================="
+kill -2 $SIM_PID 2>/dev/null || true
+kill -2 $MISSION_PID 2>/dev/null || true
+pkill -f "ros2 launch"
+
