@@ -80,6 +80,9 @@ class VlmIndoorAdvisorNode(Node):
         self._last_vlm_res = "Waiting..."
         self._last_vlm_time = 0.0
         self._last_dbg_pub = 0.0
+        
+        self._query_count = 0
+        self._query_start_t = 0.0
 
         # ── Subscribers ───────────────────────────────────────────────
         cam_qos = QoSProfile(
@@ -182,6 +185,9 @@ class VlmIndoorAdvisorNode(Node):
                 self._last_qr_call = now
                 self._busy = True
                 
+                self._query_count += 1
+                self._query_start_t = now
+                
                 # Capture current pose to send with the VLM result
                 # to compensate for latency in navigation nodes
                 snap_pose = None
@@ -272,17 +278,35 @@ class VlmIndoorAdvisorNode(Node):
         cv2.putText(img, status_txt, (10, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2, cv2.LINE_AA)
         
         # ── Status Panel (Left Side) ──
-        y0, lw, lh = 45, 280, 80
+        y0, lw, lh = 45, 300, 95
         overlay = img.copy()
+        
+        # ─ VISUAL INDICATOR FOR VIDEO RECORDING ─
+        pulse_alpha = 0.0
+        elapsed = 0.0
+        if self._busy:
+            pulse_alpha = (math.sin(now * 15.0) + 1.0) / 2.0
+            elapsed = now - (self._query_start_t if self._query_start_t > 0 else now)
+            
+            # Subtle Glowing bright orange border
+            border_thick = int(6 + 8 * pulse_alpha)
+            cv2.rectangle(img, (0, 0), (w-1, h-1), (0, 120, 255), border_thick)
+
         cv2.rectangle(overlay, (5, y0), (5 + lw, y0 + lh), (20, 20, 20), -1)
         cv2.addWeighted(overlay, 0.7, img, 0.3, 0, img)
         
         cam_source = "FRONT" if self._use_front else "DOWN"
         vlm_status = "BUSY (Thinking...)" if self._busy else "IDLE (Waiting)"
-        vlm_col = (0, 165, 255) if self._busy else (0, 255, 0)
+        vlm_col = (0, 165 + int(90 * pulse_alpha), 255) if self._busy else (0, 255, 0)
         
-        cv2.putText(img, f"Camera: {cam_source}", (15, y0 + 25), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1, cv2.LINE_AA)
-        cv2.putText(img, f"Status: {vlm_status}", (15, y0 + 50), cv2.FONT_HERSHEY_SIMPLEX, 0.5, vlm_col, 1, cv2.LINE_AA)
+        cv2.putText(img, f"Camera: {cam_source}", (15, y0 + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (200, 200, 200), 1, cv2.LINE_AA)
+        cv2.putText(img, f"Status: {vlm_status}", (15, y0 + 40), cv2.FONT_HERSHEY_SIMPLEX, 0.5, vlm_col, 1, cv2.LINE_AA)
+        cv2.putText(img, f"Queries Fired: {self._query_count}", (15, y0 + 60), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 150, 0), 1, cv2.LINE_AA)
+        
+        # Live Stopwatch
+        timer_col = (0, 120 + int(135 * pulse_alpha), 255) if self._busy else (100, 100, 100)
+        timer_txt = f"Live Latency: [ {elapsed:.1f}s ]" if self._busy else "Live Latency: [ -- ]"
+        cv2.putText(img, timer_txt, (15, y0 + 80), cv2.FONT_HERSHEY_SIMPLEX, 0.5, timer_col, 2 if self._busy else 1, cv2.LINE_AA)
         
         # ── Bottom Panel (VLM Reasoning / Result) ──
         rh = 60

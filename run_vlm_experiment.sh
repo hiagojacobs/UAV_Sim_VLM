@@ -38,6 +38,8 @@ else
     source /opt/ros/humble/setup.bash
     source ~/VLM_UAV_Sim/ros2_ws/install/setup.bash
     ros2 launch vlm_copilot vlm_copilot_indoor.launch.py vlm_model:=$MODEL_NAME &
+    sleep 3
+    ros2 launch vlm_copilot vlm_debug.launch.py mode:=real &
 fi
 MISSION_PID=$!
 
@@ -54,6 +56,9 @@ if [ -n "$DEGRADED_RUN" ]; then
 fi
 if [ -n "$STRESS_LABEL" ]; then
     LOG_MODEL_NAME="${LOG_MODEL_NAME}_${STRESS_LABEL}"
+fi
+if [ "$HARDWARE_CONSTRAINED" = "true" ]; then
+    LOG_MODEL_NAME="${LOG_MODEL_NAME}_constrained"
 fi
 
 python3 ~/VLM_UAV_Sim/VLM/scripts/mission_benchmark.py --model "$LOG_MODEL_NAME" --trial $TRIAL_NUM --mission "$MISSION_ID" &

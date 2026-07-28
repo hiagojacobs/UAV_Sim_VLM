@@ -131,6 +131,8 @@ class VlmDebugNode(Node):
         self._vlm_reasoning = ""
         self._vlm_qr_text   = ""
         self._last_vlm_t    = 0.0
+        self._query_count   = 0
+        self._query_start_t = 0.0
         
         # Estado Copiloto Completo (JSON)
         self._copilot_data: dict = {}
@@ -201,6 +203,10 @@ class VlmDebugNode(Node):
             self.get_logger().warn(f"[VlmDebug] Image decode error: {e}")
 
     def _busy_cb(self, msg: Bool):
+        # Rising edge -> new query
+        if msg.data and not self._vlm_busy:
+            self._query_count += 1
+            self._query_start_t = time.monotonic()
         self._vlm_busy = msg.data
 
     def _reasoning_cb(self, msg: String):
@@ -314,6 +320,18 @@ class VlmDebugNode(Node):
         img = frame.copy()
         h, w = img.shape[:2]
 
+        # ─ VISUAL INDICATOR FOR VIDEO RECORDING ─
+        pulse_alpha = 0.0
+        elapsed = 0.0
+        if self._vlm_busy:
+            t_now = time.monotonic()
+            pulse_alpha = (math.sin(t_now * 15.0) + 1.0) / 2.0
+            elapsed = t_now - (self._query_start_t if self._query_start_t > 0 else t_now)
+            
+            # Subtle Glowing bright orange border
+            border_thick = int(6 + 8 * pulse_alpha)
+            cv2.rectangle(img, (0, 0), (w-1, h-1), (0, 120, 255), border_thick)
+
         # ─ Barra de encabezado ─
         mode_str = "MOCK" if self._mode == "mock" else "REAL"
         busy_str = " [VLM BUSY]" if self._vlm_busy else ""
@@ -370,6 +388,9 @@ class VlmDebugNode(Node):
 
         age_str = f"VLM age: {age:.1f}s" if self._last_vlm_t > 0 else "VLM: waiting..."
         panel_lines.append(age_str)
+        panel_lines.append(f"Queries Fired: {self._query_count}")
+        timer_txt = f"Live Latency: [ {elapsed:.1f}s ]" if self._vlm_busy else "Live Latency: [ -- ]"
+        panel_lines.append(timer_txt)
 
         lh = 16
         pad = 6
