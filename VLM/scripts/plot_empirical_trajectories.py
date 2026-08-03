@@ -5,8 +5,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 def main():
-    mission_dir = '/home/ubuntu/VLM_UAV_Sim/VLM/results/mission1'
-    out_dir = '/home/ubuntu/VLM_UAV_Sim/VLM/results/paper2/figs'
+    mission_dir = '/home/hiago/UAV_Sim_VLM/VLM/results/paper2_notebook/mission1'
+    out_dir = '/home/hiago/UAV_Sim_VLM/VLM/results/paper2_notebook/figs'
     os.makedirs(out_dir, exist_ok=True)
     
     # Identify base models

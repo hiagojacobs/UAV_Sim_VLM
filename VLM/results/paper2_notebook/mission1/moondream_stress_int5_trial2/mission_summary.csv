@@ -1,0 +1,2 @@
+timestamp,model,trial_idx,mission_id,total_queries,correct_actions,hallucinations_format,hallucinations_logic,vlm_qr_detections,cv_qr_detections,duration_s,avg_latency,max_latency,mission_cleared
+2026-07-30 18:01:34,moondream_stress_int5,2,1,89,2,0,87,2,3925,453.67,1.513,2.246,True

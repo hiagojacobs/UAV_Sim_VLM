@@ -2,7 +2,7 @@
 import os
 import shutil
 
-src_dir = '/home/ubuntu/VLM_UAV_Sim/ros2_ws/src/uav_simulator/models/qr_marker/textures'
+src_dir = os.path.expanduser('~/UAV_Sim_VLM/ros2_ws/src/uav_simulator/models/qr_marker/textures')
 backup_dir = os.path.join(src_dir, 'backup_clear')
 
 print("Restaurando QRs limpios...")

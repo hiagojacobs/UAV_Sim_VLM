@@ -96,7 +96,7 @@ def main():
     parser.add_argument('--mission', type=str, default="1")
     args = parser.parse_args()
 
-    mission_dir = f'/home/ubuntu/VLM_UAV_Sim/VLM/results/mission{args.mission}'
+    mission_dir = f'/home/hiago/UAV_Sim_VLM/VLM/results/paper2_notebook/mission{args.mission}'
     if not os.path.exists(mission_dir): return
 
     model_groups = {}

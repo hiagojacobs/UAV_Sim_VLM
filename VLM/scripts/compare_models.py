@@ -11,7 +11,7 @@ def main():
     parser.add_argument('--mission', type=str, required=True, help="ID de la misión a comparar (ej: 1, 2)")
     args = parser.parse_args()
 
-    mission_dir = f'/home/ubuntu/VLM_UAV_Sim/VLM/results/mission{args.mission}'
+    mission_dir = f'/home/hiago/UAV_Sim_VLM/VLM/results/paper2_notebook/mission{args.mission}'
 
     if not os.path.exists(mission_dir):
         print(f"Error: No se encontró la carpeta para la misión {args.mission} en {mission_dir}")

@@ -150,7 +150,7 @@ MPC_TKO_SPEED: 1.5        # Takeoff speed
 MPC_LAND_SPEED: 0.5       # Landing descend rate (ArduPilot LAND_SPEED: 0.5 m/s)
 MPC_LAND_ALT1: 10.0       # Altitude for descend slowdown
 MPC_LAND_ALT2: 5.0        # Altitude for landing detection
-MIS_TAKEOFF_ALT: 1.5      # Default takeoff altitude
+MIS_TAKEOFF_ALT: 2.0      # Default takeoff altitude
 
 # ================================
 # WAYPOINT NAVIGATION

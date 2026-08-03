@@ -2672,41 +2672,6 @@ class NavigationNode(Node):
                 self.last_direction_from_qr = dir_char
                 self.target_yaw = new_yaw if math.isfinite(new_yaw) else 0.0
                 
-                if not overshot:
-                    log_info(f'Crossroad: Turning to {dir_char} (Yaw: {new_yaw:.2f}) for Target {self.current_target_index + 1}')
-                    self.line_offset = 0.0
-                    self.prev_line_offset = 0.0
-                    self.line_angle = 0.0
-                    self._smoothed_line_angle = 0.0
-                    self._integral_offset = 0.0
-                    self.nav_state = NavigationState.TURNING_AT_CROSSROAD
-                    self.nav_state_pub.publish(String(data=self.nav_state.name))
-
-                # Log the logic correction (Backtracking vs Normal)
-                log_tag = 'VLM_BACKTRACK_START' if overshot else 'QR_TURN'
-                self._nav_log(log_tag, qr_data=raw_qr_text, dir=dir_char, 
-                              target_index=self.current_target_index,
-                              overshoot_dist=round(dist, 3))
-            else:
-                log_warn(f'Unknown direction char in QR: {dir_char}')
-        except Exception as e:
-            log_error(f'Error processing QR navigation: {e}')
-            if self.local_position_frame == 'ned':
-                cardinal_map = {
-                    'N': 0.0,
-                    'E': math.pi / 2,
-                    'S': math.pi,
-                    'W': -math.pi / 2
-                }
-            else:
-                cardinal_map = {
-                    'E': 0.0,
-                    'N': math.pi / 2,
-                    'W': math.pi,
-                    'S': -math.pi / 2
-                }
-
-            if dir_char in cardinal_map:
                 # Save waypoint + crossroad route data (position + heading before turn)
                 if self.current_pose is not None:
                     px = self.current_pose.pose.position.x
@@ -2741,28 +2706,26 @@ class NavigationNode(Node):
                         self.current_pose.pose.position.x,
                         self.current_pose.pose.position.y
                     )
+                
+                if not overshot:
+                    log_info(f'Crossroad: Turning to {dir_char} (Yaw: {new_yaw:.2f}) for Target {self.current_target_index + 1}')
+                    self.line_offset = 0.0
+                    self.prev_line_offset = 0.0
+                    self.line_angle = 0.0
+                    self._smoothed_line_angle = 0.0
+                    self._integral_offset = 0.0
+                    self.nav_state = NavigationState.TURNING_AT_CROSSROAD
+                    self.nav_state_pub.publish(String(data=self.nav_state.name))
 
-                new_yaw = cardinal_map[dir_char]
-                self.last_direction_from_qr = dir_char
-                log_info(
-                    f'Crossroad: Turning to {dir_char} (Yaw: {new_yaw:.2f}) for Target {self.current_target_index + 1}; '
-                    'after turn will resume line_follower in this direction.'
-                )
-                self.target_yaw = new_yaw if math.isfinite(new_yaw) else 0.0
-                self.line_offset = 0.0
-                self.prev_line_offset = 0.0
-                self.raw_line_offset = 0.0
-                self.line_angle = 0.0
-                self._smoothed_line_angle = 0.0
-                self._filtered_d_term = 0.0
-                self._integral_offset = 0.0
-                self._last_line_yaw_cmd = 0.0
-                self.nav_state = NavigationState.TURNING_AT_CROSSROAD
-                self.nav_state_pub.publish(String(data=self.nav_state.name))
-                self._nav_log('QR_TURN', qr_data=qr_text, dir=dir_char, target_index=self.current_target_index,
-                              target_yaw_rad=round(new_yaw, 4), state_after='TURNING_AT_CROSSROAD')
+                # Log the logic correction (Backtracking vs Normal)
+                log_tag = 'VLM_BACKTRACK_START' if overshot else 'QR_TURN'
+                self._nav_log(log_tag, qr_data=raw_qr_text, dir=dir_char, 
+                              target_index=self.current_target_index,
+                              overshoot_dist=round(dist, 3))
             else:
-                log_warn(f'Unknown direction char: {dir_char}')
+                log_warn(f'Unknown direction char in QR: {dir_char}')
+        except Exception as e:
+            log_error(f'Error processing QR navigation: {e}')
                 
         except Exception as e:
             log_error(f'QR Parse failed: {e}')

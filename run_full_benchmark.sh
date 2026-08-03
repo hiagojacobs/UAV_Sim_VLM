@@ -18,11 +18,24 @@
 # =============================================================================
 
 # ── Configuración ─────────────────────────────────────────────────────────────
+
+cleanup_all() {
+    echo -e "\n\033[1;31m[ABORTANDO]\033[0m Interrupción detectada. Matando todo..."
+    pkill -f "run_vlm_experiment.sh" || true
+    pkill -f "run_degraded_experiment.sh" || true
+    bash ~/UAV_Sim_VLM/ros2_ws/src/uav_simulator/scripts/clean_sim.sh 2>/dev/null || true
+    exit 1
+}
+trap cleanup_all SIGINT SIGTERM
+
 N_TARGET=10
 MISSION_ID=1
-RESULTS_DIR=~/VLM_UAV_Sim/VLM/results/mission${MISSION_ID}
-LAUNCH_FILE=~/VLM_UAV_Sim/ros2_ws/src/vlm_copilot/launch/vlm_copilot_indoor.launch.py
+RESULTS_DIR=~/UAV_Sim_VLM/VLM/results/paper2_notebook/mission${MISSION_ID}
+LAUNCH_FILE=~/UAV_Sim_VLM/ros2_ws/src/vlm_copilot/launch/vlm_copilot_indoor.launch.py
 WAIT_BETWEEN=20   # segundos entre trials para limpieza de procesos
+
+# Forzar el uso del Python del sistema y no el de Conda
+export PATH="/usr/bin:/usr/local/bin:$PATH"
 
 MODELS_FULL=("no_vlm" "moondream" "llava-llama3" "llama3.2-vision:11b")
 
@@ -32,14 +45,20 @@ STRESS_MODELS=("llama3.2-vision:11b" "llava-llama3" "moondream")
 STRESS_TRIALS=5
 
 # ── Parsear argumentos ────────────────────────────────────────────────────────
+TARGET_MODEL=""
 MODE="all"
 while [[ $# -gt 0 ]]; do
     case $1 in
         --mode)   MODE="$2";     shift 2 ;;
         --target) N_TARGET="$2"; shift 2 ;;
+        --model)  TARGET_MODEL="$2"; shift 2 ;;
         *)        echo "Argumento desconocido: $1"; exit 1 ;;
     esac
 done
+
+if [ -n "$TARGET_MODEL" ]; then
+    MODELS_FULL=("$TARGET_MODEL")
+fi
 
 # ── Utilidades ────────────────────────────────────────────────────────────────
 log()      { echo -e "\n\033[1;36m[BENCH $(date +%H:%M:%S)]\033[0m $1"; }
@@ -48,7 +67,7 @@ log_warn() { echo -e "\033[1;33m  ⚠\033[0m $1"; }
 log_skip() { echo -e "\033[0;90m  →\033[0m $1 (saltando)"; }
 
 model_to_slug() {
-    echo "$1" | sed 's|[:./]|_|g' | sed 's|_\+|_|g' | sed 's|_$||'
+    echo "$1" | sed 's|:|_|g'
 }
 
 count_trials() {
@@ -61,14 +80,14 @@ patch_qr_interval() {
     local sec="$1"
     log "Parchando qr_scan_interval_sec = ${sec}s..."
     sed -i "s/'qr_scan_interval_sec':.*/'qr_scan_interval_sec': ${sec}.0/" \
-        ~/VLM_UAV_Sim/ros2_ws/src/vlm_copilot/launch/vlm_copilot_indoor.launch.py
+        ~/UAV_Sim_VLM/ros2_ws/src/vlm_copilot/launch/vlm_copilot_indoor.launch.py
     
     # Recompilar silenciosamente para que tome el parametro
     source /opt/ros/humble/setup.bash
-    cd ~/VLM_UAV_Sim/ros2_ws
+    cd ~/UAV_Sim_VLM/ros2_ws
     colcon build --packages-select vlm_copilot --cmake-args -DCMAKE_BUILD_TYPE=Release > /dev/null 2>&1
     source install/setup.bash
-    cd ~/VLM_UAV_Sim
+    cd ~/UAV_Sim_VLM
     log_ok "Compilado con qr_scan_interval_sec=${sec}s"
 }
 
@@ -80,15 +99,27 @@ run_trial() {
 
     log "→ Trial #${trial_num} | ${model} | degradado=${degraded} ${extra_label}"
 
-    cd ~/VLM_UAV_Sim
+    cd ~/UAV_Sim_VLM
 
     if [ "$degraded" = "true" ]; then
         # Exportar label extra para run_degraded_experiment si aplica
         export STRESS_LABEL="$extra_label"
-        timeout 660 ./run_degraded_experiment.sh "$trial_num" "$model" "$MISSION_ID" || true
+        timeout --foreground 660 ./run_degraded_experiment.sh "$trial_num" "$model" "$MISSION_ID"
+        RET=$?
     else
         export STRESS_LABEL="$extra_label"
-        timeout 660 ./run_vlm_experiment.sh "$trial_num" "$model" "$MISSION_ID" || true
+        timeout --foreground 660 ./run_vlm_experiment.sh "$trial_num" "$model" "$MISSION_ID"
+        RET=$?
+    fi
+
+    # Manejar el código de salida
+    if [ $RET -eq 130 ]; then
+        log_warn "Detectado SIGINT (Ctrl+C). Abortando suite de pruebas..."
+        cleanup_all
+    elif [ $RET -eq 124 ]; then
+        log_warn "Trial excedió el timeout de 660s. Continuando con el próximo..."
+    elif [ $RET -ne 0 ]; then
+        log_warn "Trial terminó con error (código $RET). Continuando con el próximo para no frenar la suite..."
     fi
 
     log_ok "Trial finalizado. Pausa ${WAIT_BETWEEN}s..."

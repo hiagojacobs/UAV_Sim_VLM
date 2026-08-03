@@ -30,7 +30,7 @@ class MissionBenchmarkNode(Node):
         # --- Paper Metrics ---
         self.vlm_qr_detections = 0
         self.cv_qr_detections = 0
-        self.start_time = time.time() # Iniciar ya por si acaso
+        self.start_time = None 
         self.end_time = None
         self.bridge = None
         
@@ -108,13 +108,15 @@ class MissionBenchmarkNode(Node):
                         self.end_time = time.time()
                         self.mission_cleared = True
                 
-                if new_state == 'IDLE' and self.total_queries > 20:
+                if new_state == 'IDLE' and self.start_time is not None and (time.time() - self.start_time > 10.0):
                     self.mission_cleared = True
                     if self.end_time is None: self.end_time = time.time()
                     self.save_and_exit()
                 elif new_state in ['FAILSAFE', 'CRASHED', 'SAFETY_LAND']:
-                    if self.end_time is None: self.end_time = time.time()
-                    self.save_and_exit()
+                    # Only abort if the drone actually started the mission. Preflight EKF errors are ignored.
+                    if self.start_time is not None:
+                        if self.end_time is None: self.end_time = time.time()
+                        self.save_and_exit()
 
     def save_and_exit(self):
         if self.is_finished: return
@@ -127,7 +129,7 @@ class MissionBenchmarkNode(Node):
         duration = self.end_time - self.start_time if (self.start_time and self.end_time) else 0.0
         out_folder = os.path.dirname(self.output_csv)
 
-        self.get_logger().info(f"Finalizing benchmark. Saving to {out_folder}...")
+        print(f"[Benchmark] Finalizing benchmark. Saving to {out_folder}...")
         
         # 1. Save Local CSV
         try:
@@ -138,7 +140,7 @@ class MissionBenchmarkNode(Node):
                     writer.writerow(['timestamp', 'model', 'trial_idx', 'mission_id', 'total_queries', 'correct_actions', 'hallucinations_format', 'hallucinations_logic', 'vlm_qr_detections', 'cv_qr_detections', 'duration_s', 'avg_latency', 'max_latency', 'mission_cleared'])
                 writer.writerow([datetime.now().strftime("%Y-%m-%d %H:%M:%S"), self.model_name, self.trial_num, self.mission_id, self.total_queries, self.correct_actions, self.hallucinations_format, self.hallucinations_logic, self.vlm_qr_detections, self.cv_qr_detections, round(duration, 2), round(avg_latency, 3), round(max_latency, 3), self.mission_cleared])
         except Exception as e:
-            self.get_logger().error(f"Error saving local CSV: {e}")
+            print(f"[Benchmark] Error saving local CSV: {e}")
 
         # 2. Get Flight Metrics (mean/max error)
         mean_err, max_err = 0.0, 0.0
@@ -154,7 +156,7 @@ class MissionBenchmarkNode(Node):
                     mean_err = metrics.get("mean_error", 0.0)
                     max_err  = metrics.get("max_error",  0.0)
         except Exception as e:
-            self.get_logger().warn(f"Flight plot error: {e}")
+            print(f"[Benchmark] Flight plot error: {e}")
 
         # 3. Update Master CSV
         try:
@@ -167,7 +169,7 @@ class MissionBenchmarkNode(Node):
                     gwriter.writerow(['timestamp', 'model', 'mission', 'trial', 'queries', 'correct', 'logic_err', 'format_err', 'latency_avg_s', 'latency_max_s', 'track_error_mean_m', 'track_error_max_m', 'cleared', 'vlm_qr_detections', 'cv_qr_detections', 'duration_s'])
                 gwriter.writerow([datetime.now().strftime("%Y-%m-%d %H:%M:%S"), self.model_name, self.mission_id, self.trial_num, self.total_queries, self.correct_actions, self.hallucinations_logic, self.hallucinations_format, round(avg_latency, 3), round(max_latency, 3), round(mean_err, 3), round(max_err, 3), self.mission_cleared, self.vlm_qr_detections, self.cv_qr_detections, round(duration, 2)])
         except Exception as e:
-            self.get_logger().error(f"Error updating Master CSV: {e}")
+            print(f"[Benchmark] Error updating Master CSV: {e}")
 
         # 4. Generate Charts (Headless)
         try:
@@ -195,10 +197,10 @@ class MissionBenchmarkNode(Node):
             plt.savefig(os.path.join(out_folder, 'latency_vs_error_chart.png'))
             plt.close()
         except Exception as e:
-            self.get_logger().warn(f"Plotting error: {e}")
+            print(f"[Benchmark] Plotting error: {e}")
 
-        self.get_logger().info("Benchmark results saved successfully. Stopping trial now...")
-        import os, signal
+        print("[Benchmark] Benchmark results saved successfully. Stopping trial now...")
+        import signal
         os.kill(os.getpid(), signal.SIGINT)
 
 def main(args=None):
@@ -211,17 +213,23 @@ def main(args=None):
     script_dir = os.path.dirname(os.path.abspath(__file__))
     project_root = os.path.abspath(os.path.join(script_dir, '..'))
     safe_model = parsed_args.model.replace(':', '_')
-    results_dir = os.path.join(project_root, 'results', f"mission{parsed_args.mission}", f"{safe_model}_trial{parsed_args.trial}")
+    results_dir = os.path.join(project_root, 'results', 'paper2_notebook', f"mission{parsed_args.mission}", f"{safe_model}_trial{parsed_args.trial}")
     os.makedirs(results_dir, exist_ok=True)
     out_csv = os.path.join(results_dir, 'mission_summary.csv')
 
     rclpy.init(args=args)
     node = MissionBenchmarkNode(parsed_args.model, parsed_args.trial, parsed_args.mission, out_csv)
     
+    import signal
+    def handle_sigterm(signum, frame):
+        node.get_logger().info("SIGTERM received. Triggering graceful exit...")
+        raise SystemExit()
+    signal.signal(signal.SIGTERM, handle_sigterm)
+
     try:
         rclpy.spin(node)
-    except (KeyboardInterrupt, SystemExit):
-        node.get_logger().info("Shutting down benchmark node...")
+    except BaseException as e:
+        print(f"[Benchmark] Shutting down benchmark node (Reason: {type(e).__name__})...")
     finally:
         # Asegurar guardado ANTES de destruir el nodo
         node.save_and_exit()

@@ -4,7 +4,7 @@ import numpy as np
 import csv
 
 data = []
-with open('/home/ubuntu/VLM_UAV_Sim/VLM/results/GLOBAL_BENCHMARK_MASTER.csv', 'r') as f:
+with open('/home/hiago/UAV_Sim_VLM/VLM/results/paper2_notebook/GLOBAL_BENCHMARK_MASTER.csv', 'r') as f:
     reader = csv.reader(f)
     next(reader, None) # skip header
     for row in reader:
@@ -74,8 +74,8 @@ for target_model in models_to_test:
     labs = [l.get_label() for l in lns]
     ax1.legend(lns, labs, loc='center right', bbox_to_anchor=(0.95, 0.5))
 
-    out_path_png = f'/home/ubuntu/VLM_UAV_Sim/VLM/results/paper2/stress_test_{human_name}.png'
-    out_path_pdf = f'/home/ubuntu/VLM_UAV_Sim/VLM/results/paper2/stress_test_{human_name}.pdf'
+    out_path_png = f'/home/hiago/UAV_Sim_VLM/VLM/results/paper2_notebook/stress_test_{human_name}.png'
+    out_path_pdf = f'/home/hiago/UAV_Sim_VLM/VLM/results/paper2_notebook/stress_test_{human_name}.pdf'
     plt.savefig(out_path_png, dpi=300, bbox_inches='tight')
     plt.savefig(out_path_pdf, format='pdf', bbox_inches='tight')
     plt.close()

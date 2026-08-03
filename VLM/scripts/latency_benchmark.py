@@ -66,7 +66,7 @@ def run_latency_test(image_path, model_name=DEFAULT_MODEL):
         print(f"ERROR en la inferencia: {e}")
         return None
 
-def save_to_csv(data, filename="VLM/results/latency_benchmark.csv"):
+def save_to_csv(data, filename="/home/hiago/UAV_Sim_VLM/VLM/results/paper2_notebook/latency_benchmark.csv"):
     file_exists = os.path.isfile(filename)
     with open(filename, mode='a', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=data.keys())

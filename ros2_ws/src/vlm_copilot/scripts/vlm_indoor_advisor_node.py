@@ -40,7 +40,7 @@ class VlmIndoorAdvisorNode(Node):
         p = self.declare_parameter
         p('ollama_url',                'http://localhost:11434')
         p('vlm_model',                 'llama3.2-vision:11b')
-        p('vlm_timeout_sec',           15.0)
+        p('vlm_timeout_sec',           60.0)
         p('vlm_image_quality',         80)
         p('vlm_image_max_width',       640)
         

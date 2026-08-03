@@ -14,6 +14,11 @@ pkill -9 -f gz || true
 pkill -9 -f "gz sim" || true
 pkill -9 -f gazebo || true
 
+# Kill RViz
+echo "- Stopping RViz..."
+pkill -9 -f rviz2 || true
+pkill -9 -f rviz || true
+
 # Kill MAVSDK
 echo "- Stopping MAVSDK..."
 pkill -9 -f mavsdk_server || true

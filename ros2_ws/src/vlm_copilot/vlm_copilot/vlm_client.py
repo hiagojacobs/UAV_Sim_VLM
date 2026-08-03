@@ -55,6 +55,7 @@ OLLAMA_OPTIONS = {
     "num_predict": 128,
     "num_ctx": 2048,
     "temperature": 0.1,
+    "num_gpu": 15,  # Force partial offloading to RAM to prevent cudaMAlloc OOM on 6GB RTX4050
 }
 
 

@@ -46,8 +46,8 @@ def generate_launch_description():
         parameters=[{
             'vlm_model': LaunchConfiguration('vlm_model'),
             'ollama_url': 'http://localhost:11434',
-            'vlm_timeout_sec': 15.0,
-            'qr_scan_interval_sec': 2.0
+            'vlm_timeout_sec': 60.0,
+            'qr_scan_interval_sec': 30.0
         }],
         remappings=[
             ('/camera/down/image_raw', LaunchConfiguration('camera_topic')),

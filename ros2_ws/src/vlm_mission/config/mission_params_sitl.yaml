@@ -6,7 +6,7 @@ mission_manager:
     use_mavros: true                        # Usa MAVROS para comunicarse con PX4
     use_sim_time: true                     # Usar tiempo de simulacion
     mavros_namespace: "/mavros"             # Namespace del nodo MAVROS
-    target_altitude: 0.9                    # Altitud de vuelo de crucero (m)
+    target_altitude: 1.5                    # Altitud de vuelo de crucero (m)
     land_xy_tolerance: 0.2                  # Tolerancia XY para considerar aterrizado (m)
     center_hold_seconds: 3.0               # Tiempo manteniendose centrado antes de confirmar posicion (s)
     landed_altitude_threshold: 0.15         # Altitud debajo de la cual se considera aterrizado (m)
@@ -100,8 +100,8 @@ navigation:
     landing_pad_h_center_tolerance: 0.05    # Tolerancia para centrarse sobre el pad H
     landing_pad_approach_distance: 1.5      # Distancia a la que se activa centrado visual sobre H (m)
     max_distance_from_base: 35.0            # Distancia maxima permitida desde el punto de despegue (m)
-    min_nav_altitude: 0.8                   # Altitud minima segura durante navegacion (m)
-    target_altitude: 0.9                    # Altitud objetivo durante navegacion (m)
+    min_nav_altitude: 1.2                   # Altitud minima segura durante navegacion (m)
+    target_altitude: 1.5                    # Altitud objetivo durante navegacion (m)
     altitude_gain: 1.0                      # Ganancia del controlador de altitud
     waypoint_save_interval_sec: 2.0         # Intervalo para guardar waypoints durante navegacion (s)
     waypoint_reached_distance: 1.25         # Distancia para considerar waypoint alcanzado en retorno (m)
@@ -131,15 +131,15 @@ navigation:
     depth_avoidance_enabled: true           # Habilitar evasion de obstaculos por profundidad
     # Gate fly_over (gate rojo): subir por encima y pasar
     gate_fly_over_climb_speed: 0.5          # Velocidad de ascenso al pasar gate rojo (m/s)
-    gate_fly_over_extra_alt: 0.8            # Altitud extra sobre la posicion actual para pasar gate rojo (m)
+    gate_fly_over_extra_alt: 1.0            # Altitud extra sobre la posicion actual para pasar gate rojo (m)
     gate_fly_over_forward_speed: 0.4        # Velocidad de avance al pasar sobre gate rojo (m/s)
     gate_fly_over_pass_seconds: 3.5         # Tiempo minimo de avance sobre gate rojo (s)
     gate_fly_over_descend_speed: 0.3        # Velocidad de descenso al volver a altitud normal post-gate rojo (m/s)
     # Gate fly_through (gate amarillo): descender y pasar por debajo del travesano
     gate_fly_through_speed: 0.45            # Velocidad de avance al cruzar gate amarillo (m/s)
     gate_fly_through_centering_gain: 0.4    # Ganancia de centrado lateral durante fly_through
-    gate_fly_through_opening_height: 0.9    # Altura del travesano del gate amarillo (m)
-    gate_fly_through_target_alt: 0.45       # Altitud objetivo al pasar por debajo del gate (m)
+    gate_fly_through_opening_height: 1.2    # Altura del travesano del gate amarillo (m)
+    gate_fly_through_target_alt: 0.55       # Altitud objetivo al pasar por debajo del gate (m)
     gate_fly_through_safety_margin: 0.60    # Margen de seguridad: descenso si alt > (opening - margen) (m)
     gate_fly_through_descend_speed: 0.35    # Velocidad de descenso para pasar gate amarillo (m/s)
     gate_fly_through_pass_seconds: 5.0      # Tiempo minimo de avance a baja altitud tras descenso (s)

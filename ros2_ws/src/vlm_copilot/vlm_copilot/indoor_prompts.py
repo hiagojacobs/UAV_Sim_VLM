@@ -74,6 +74,7 @@ def render_visual_copilot(user_text=""):
         '  "advice": "move_left|move_right|go_forward|hold",\n'
         '  "reason": "short explanation"\n'
         "}\n"
+        "IMPORTANT: The image may contain degraded/broken QR codes where the square graphic is damaged/noisy, but clear TEXT is printed on the ground below it (e.g., 'N,E,S,W,0', 'W,W,W,W,2', 'INSUL_A'). If you see this text, you MUST set qr_visible to true and extract that exact text into qr_data.\n"
         "Respond ONLY with valid JSON."
     )
     if user_text:

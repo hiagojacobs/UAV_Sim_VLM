@@ -1,0 +1,4 @@
+timestamp,model,trial_idx,mission_id,total_queries,correct_actions,hallucinations_format,hallucinations_logic,vlm_qr_detections,cv_qr_detections,duration_s,avg_latency,max_latency,mission_cleared
+2026-08-01 11:19:18,llava-llama3_degraded_degraded_stress_int30,1,1,0,0,0,0,0,1246,84.67,0.0,0.0,False
+2026-08-01 11:23:25,llava-llama3_degraded_degraded_stress_int30,1,1,0,0,0,0,0,0,24.19,0.0,0.0,False
+2026-08-01 11:37:07,llava-llama3_degraded_degraded_stress_int30,1,1,22,22,0,0,5,489,648.42,18.404,23.031,False
